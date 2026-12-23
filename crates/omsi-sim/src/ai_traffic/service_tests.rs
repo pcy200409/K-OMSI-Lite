@@ -40,7 +40,11 @@ const STOP_ID: i64 = 77;
 pub(crate) fn road(f: &Fixture) -> TrafficSim {
     let north = LaneBuilder::arc(DVec3::ZERO, 0.0, 1500.0, 0.0, 0.0, LaneKind::Street, 3.0);
     let south = LaneBuilder::arc(DVec3::new(-3.5, 1500.0, 0.0), 180.0, 1500.0, 0.0, 0.0, LaneKind::Street, 3.0);
-    let mut net = Network { lanes: vec![north, south], ..Default::default() };
+    let mut lanes = vec![north, south];
+    if approach > 0.0 {
+        lanes.push(LaneBuilder::arc(DVec3::ZERO, 0.0, approach, 0.0, 0.0, LaneKind::Street, 3.0));
+    }
+    let mut net = Network { lanes, ..Default::default() };
     net.link(1.5);
     net.build_grid();
     net.compute_reach();
