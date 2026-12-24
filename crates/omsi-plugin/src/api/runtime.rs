@@ -260,8 +260,6 @@ pub struct PluginState {
     pub sender: super::fns::core::Sender,
     /// omsi.ws's connection.
     pub ws: super::fns::net::WsClient,
-    /// omsi.obis's connection.
-    pub obis: super::fns::net::ObisSender,
     /// The plugin's settings (`plugin.settings`).
     pub settings: super::fns::plugin::Settings,
     /// Sounds it started (stopped when it stops).
@@ -311,7 +309,6 @@ impl PluginState {
             storage: None,
             sender: Default::default(),
                     ws: Default::default(),
-                    obis: Default::default(),
             settings: Default::default(),
             voices: Vec::new(),
             processes: Default::default(),

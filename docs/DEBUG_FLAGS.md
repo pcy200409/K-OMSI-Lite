@@ -211,13 +211,6 @@ effect. On Android, `openOMSI/env.txt` holds `NAME=value` lines that are set bef
 | `OMSI_NAV_SCHEDULE` | bool | off | use | app, app-mx | Navigation map shows the schedule. |
 | `OMSI_NO_MAP_CACHE` | bool | off | use | scene, scene-mx | Read the map's navigator layers (houses, ground, paving) again instead of from the cache. |
 | `OMSI_OBIS_CLIENT_DIR` | text | - | use | plugin | K-OMSI: the OBIS client's folder (the one with OBIS-client.exe), instead of looking for it under the OMSI folders. |
-| `OMSI_OBIS_FETCHED_DIR` | text | - | use | plugin | K-OMSI: where the routes fetched from OBIS for a line the OBIS client lacks are kept, instead of ~/.openomsi/obis_routes (tests). |
-| `OMSI_OBIS_INGEST_URL` | text | - | use | plugin | K-OMSI: another address the player's bus is sent to instead of OBIS (tests, a local stand-in). |
-| `OMSI_OBIS_PACK_DIR` | text | - | use | plugin | K-OMSI: where OBIS's route pack is kept, instead of ~/.openomsi/obis_pack (tests). |
-| `OMSI_OBIS_PACK_URL` | text | - | use | plugin | K-OMSI: another address of OBIS's route pack (https://obis.kr/api/client/routes) (tests, a local stand-in). |
-| `OMSI_OBIS_PREFS_URL` | text | - | use | plugin | K-OMSI: another address of the OBIS vehicle settings (tests, a local stand-in). |
-| `OMSI_OBIS_ROUTES_URL` | text | - | use | plugin | K-OMSI: another address of the OBIS routes (https://obis.kr/api/routes) a missing line is fetched from (tests, a local stand-in). |
-| `OMSI_OBIS_TOKEN` | text | - | use | plugin | K-OMSI: the device token sent to OBIS instead of the OBIS client's own (tests). |
 | `OMSI_ONLY_MESH` | text | - | use | scene, scene-mx | a\|b: draw only the meshes whose file names contain one of the parts. |
 | `OMSI_ONLY_OBJECT` | text | - | use | scene, scene-mx | Load only the objects whose file name contains this text. |
 | `OMSI_ONLY_SURFACES` | bool | off | frame | render, render-mx | Draw only the surfaces. |
@@ -273,7 +266,6 @@ effect. On Android, `openOMSI/env.txt` holds `NAME=value` lines that are set bef
 | `OMSI_AI_MODEL_LOCK` | bool | off | use | sim | AI cars steer no further than their model's own steering lock (no 60 degree allowance for tight turns). |
 | `OMSI_AI_WAY_ONLY` | bool | off | use | app, app-mx | AI vehicles stand on their way with the plain ground sampler, as before (A/B). |
 | `OMSI_BASIC_PIPELINES` | bool | off | once | guard, render, render-mx | Use the reduced (basic) render pipelines, as after a driver failed to build the full ones. |
-| `OMSI_BLACK_ICE` | bool | off | use | app | K-OMSI: the "Black ice" setting on for this run (wet roads freeze in the frost, bridges first). |
 | `OMSI_CROSSING_DEFORM` | bool | off | use | scene, scene-mx | Apply the crossings' ground deformation again (A/B; Omsi.exe does not). |
 | `OMSI_CUT_PLAIN` | bool | off | use | scene, scene-mx | Road-cut textures uploaded without GPU-made mipmaps. |
 | `OMSI_DEBUG_RAIL` | bool | off | use | sim | Log a rail vehicle's speed, the drive and brake the scripts ask for and the adhesion, twice a second. |
@@ -366,7 +358,6 @@ effect. On Android, `openOMSI/env.txt` holds `NAME=value` lines that are set bef
 | `OMSI_NO_VAR_SYNC` | bool | off | use | lan | LAN: no variable sync. |
 | `OMSI_NO_WHEEL_SLIP` | bool | off | use | sim | Every wheel grips, as before wheels turned on their own (A/B). |
 | `OMSI_OLD_WORLD_GRID` | bool | off | use | map | Maps with world coordinates take the one tile size of 371.9 m (comparison). |
-| `OMSI_POTHOLES` | bool | off | use | app | K-OMSI: the "Potholes" setting on for this run. |
 | `OMSI_REALISTIC_ROAD` | bool | off | use | sim | The setting "Realistic road physics" on for this run (A/B against the OMSI 2 model: slip-angle tyres, surfaces, road roughness, wind). |
 | `OMSI_REPAIR_BODY_DEPTH` | bool | off | use | scene, scene-mx | The old guess for [matl_alpha] 2 vehicle bodies (A/B). |
 | `OMSI_ROAD_CUT` | bool | off | once | geometry | Take the ground away under every road surface (Omsi.exe does not). |
@@ -377,7 +368,6 @@ effect. On Android, `openOMSI/env.txt` holds `NAME=value` lines that are set bef
 | `OMSI_SHADOW_NEAR_EVERY_FRAME` | bool | off | frame | render, render-mx | Redraw the near shadow map every frame. |
 | `OMSI_SIM_THREAD` | text | the setting | use | sim | Window: the AI traffic's, the people's and the scenery scripts' steps on a thread of their own while the picture is drawn (one frame later): 0 / false / off / no: on the main thread, anything else: on their thread, over the `sim_thread` setting (off by default); the offscreen run ignores it. |
 | `OMSI_SKY_CUBE_EVERY_FRAME` | bool | off | frame | render, render-mx | Enhanced: redraw a slice of the sky cube every frame again, not at most 60 a second (A/B). |
-| `OMSI_STORM_CUTS` | bool | off | use | app | K-OMSI: the "Storm power cuts" setting on for this run (a lightning strike nearby may put the traffic lights and street lamps out). |
 | `OMSI_STRICT_LOD` | bool | off | use | scene | K-OMSI: AI vehicles with interior lamps, displays, switched textures or a conditional lower level keep their full model at any size (the old rule) instead of drawing their lower levels of detail. |
 | `OMSI_TERRAIN_ALIGN` | bool | off | use | scene, scene-mx | Align the terrain to the splines again at load (A/B; Omsi.exe does not). |
 | `OMSI_TEXTURE_RAIN` | bool | off | use | scene, scene-mx | OMSI 2's own texture rain on the glass instead of the drops. |
@@ -394,7 +384,6 @@ effect. On Android, `openOMSI/env.txt` holds `NAME=value` lines that are set bef
 | `OMSI_CLEAR_LAN_STORE` | bool | off | use | lan | LAN: a joining game deletes the sealed store of the mods it fetched (`~/.openomsi/lan-store`) when it ends and before the next join, so nothing of another player's mods stays on this machine (the next join fetches them again). |
 | `OMSI_ENHANCED` | bool | settings | use | app, app-mx | Enhanced graphics for this run. |
 | `OMSI_ENHANCED_PLUS` | bool | settings | use | app, app-mx | Enhanced+ (ray traced) graphics for this run. |
-| `OMSI_FLOOD` | text | - | use | app | K-OMSI: the "Low ground floods" setting on for this run (the basins and their water also written to the log). scale[,drain]: the water's time scale (10) and the drains' capacity in mm/h (30). |
 | `OMSI_FOOT_RUN` | num | 3.8 | use | app, app-mx | On foot: the pace of a run (Shift) in m/s. |
 | `OMSI_FOOT_WALK` | num | 1.4 | use | app, app-mx | On foot: the walking pace in m/s. |
 | `OMSI_GRAPHICS` | text | settings | use | app, app-mx | vanilla, vanilla_plus or enhanced: another renderer for one run. |

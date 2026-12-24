@@ -4,28 +4,25 @@
 //! connection. The connection lives on its own thread, so the game never waits for the
 //! network; a plugin drains the messages that came in with `omsi.ws.poll()`.
 //!
-//! `omsi.obis` (K-OMSI): the player's own bus to OBIS, as the OBIS client
-//! does - `wss://obis.kr/api/ingest` with the device's token. The token never reaches the
-//! plugin: it is read here from the OBIS client's `config.local.json` (next to the game), and
-//! K-OMSI never registers a device of its own: without the client's token nothing is sent.
-//! Only this one address, only the latest snapshot the plugin gave, at most twice a second.
+//! `omsi.obis` (K-OMSI): the OBIS client's routes and stop names, read from its folder.
+//! (K-OMSI Lite: the game itself sends nothing to OBIS - the OBIS client does, from the
+//! game's `telemetry.json`.)
 //!
 //! These parts work only for a player who has the originals: OBIS (`omsi.ws`, `omsi.obis`)
-//! with the OBIS client installed, the tachograph plugin with TACO (`omsi.komsi.original`).
+//! with the OBIS client installed (`omsi.komsi.original`).
 
-use super::{def, multi, p};
+use super::{def, p};
 use crate::api::fns::core::ok_or_reason;
 use crate::api::{ApiError, ApiFn, Value};
 use std::collections::VecDeque;
 use std::net::TcpStream;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tungstenite::protocol::WebSocketConfig;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::client::IntoClientRequest;
-use tungstenite::http::HeaderValue;
 use tungstenite::{Error as WsError, Message, WebSocket};
 
 const NEW: &str = crate::api::VERSION;
@@ -298,12 +295,9 @@ fn check_url(url: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn connect(url: &str, token: Option<&str>) -> Result<WebSocket<MaybeTlsStream<TcpStream>>, String> {
+fn connect(url: &str) -> Result<WebSocket<MaybeTlsStream<TcpStream>>, String> {
     let cfg = WebSocketConfig::default().max_message_size(Some(MAX_MESSAGE)).max_frame_size(Some(MAX_MESSAGE));
-    let mut req = url.into_client_request().map_err(|e| e.to_string())?;
-    if let Some(t) = token {
-        req.headers_mut().insert("X-Device-Token", HeaderValue::from_str(t).map_err(|e| e.to_string())?);
-    }
+    let req = url.into_client_request().map_err(|e| e.to_string())?;
     // (no redirects: the host must stay the checked one)
     let (mut ws, _) = tungstenite::client::connect_with_config(req, Some(cfg), 0).map_err(|e| e.to_string())?;
     match ws.get_mut() {
@@ -325,7 +319,7 @@ fn sleep_unless_stopped(stop: &AtomicBool, d: Duration) {
 fn run(s: Arc<Shared>, url: String) {
     while !s.stop.load(Ordering::Relaxed) {
         s.state.store(CONNECTING, Ordering::Relaxed);
-        match connect(&url, None) {
+        match connect(&url) {
             Ok(mut ws) => {
                 log::info!("plugin ws: connected to {url}");
                 s.state.store(OPEN, Ordering::Relaxed);
@@ -359,251 +353,6 @@ fn run(s: Arc<Shared>, url: String) {
     s.state.store(IDLE, Ordering::Relaxed);
 }
 
-// ------------------------------------------------------------------ omsi.obis (sending)
-
-/// Where the player's bus goes.
-const INGEST_URL: &str = "wss://obis.kr/api/ingest";
-/// The device's vehicle settings on OBIS (what the OBIS client's "차량 설정" edits).
-const PREFS_URL: &str = "https://obis.kr/api/me/prefs";
-/// Largest snapshot taken; the OBIS client's are a few kB (the route's stations).
-const MAX_SNAPSHOT: usize = 256 * 1024;
-/// Least time between two snapshots sent.
-const SEND_GAP: Duration = Duration::from_millis(500);
-
-const NO_TOKEN: u8 = 4;
-
-struct SendShared {
-    stop: AtomicBool,
-    state: AtomicU8,
-    /// The latest snapshot not sent yet (a newer one replaces it).
-    latest: Mutex<Option<String>>,
-    sent: AtomicU64,
-    source: Mutex<&'static str>,
-    /// The vehicle settings as OBIS has them (JSON object text), once read.
-    prefs: Mutex<Option<String>>,
-    /// Settings to save (`{"prefs": {...}}` text), saved by the sending thread.
-    save: Mutex<Option<String>>,
-}
-
-/// A plugin's `omsi.obis` connection.
-#[derive(Default)]
-pub struct ObisSender {
-    shared: Option<Arc<SendShared>>,
-}
-
-impl Drop for ObisSender {
-    fn drop(&mut self) {
-        self.stop();
-    }
-}
-
-impl ObisSender {
-    fn stop(&mut self) {
-        if let Some(s) = self.shared.take() {
-            s.stop.store(true, Ordering::Relaxed);
-        }
-    }
-
-    fn start(&mut self) -> Result<(), String> {
-        if !has_original("obis") {
-            return Err(NO_OBIS.into());
-        }
-        if self.shared.is_some() {
-            return Ok(());
-        }
-        let shared = Arc::new(SendShared { stop: AtomicBool::new(false), state: AtomicU8::new(CONNECTING), latest: Mutex::new(None), sent: AtomicU64::new(0), source: Mutex::new(""), prefs: Mutex::new(None), save: Mutex::new(None) });
-        let s = shared.clone();
-        std::thread::Builder::new().name("plugin obis".into()).spawn(move || run_sender(s)).map_err(|e| e.to_string())?;
-        self.shared = Some(shared);
-        Ok(())
-    }
-
-    fn send(&self, text: String) -> Result<(), String> {
-        let Some(s) = &self.shared else { return Err("not started: call omsi.obis.start() first".into()) };
-        if text.len() > MAX_SNAPSHOT {
-            return Err(format!("a snapshot is at most {MAX_SNAPSHOT} bytes"));
-        }
-        *s.latest.lock().unwrap_or_else(|e| e.into_inner()) = Some(text);
-        Ok(())
-    }
-
-    fn state(&self) -> &'static str {
-        match self.shared.as_ref().map_or(IDLE, |s| s.state.load(Ordering::Relaxed)) {
-            CONNECTING => "connecting",
-            OPEN => "open",
-            WAITING => "waiting",
-            NO_TOKEN => "no_token",
-            _ => "closed",
-        }
-    }
-
-    fn prefs(&self) -> Value {
-        let Some(s) = &self.shared else { return Value::Nil };
-        let text = s.prefs.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        text.and_then(|t| crate::api::json::decode(&t, false).ok()).unwrap_or(Value::Nil)
-    }
-
-    fn set_prefs(&self, v: &Value) -> Result<(), String> {
-        let Some(s) = &self.shared else { return Err("not started: call omsi.obis.start() first".into()) };
-        let Value::Map(m) = v else { return Err("the settings are a table".into()) };
-        let mut out: Vec<(String, Value)> = Vec::new();
-        for (k, v) in m {
-            let ok = match (k.as_str(), v) {
-                ("nickname", Value::Str(t)) => t.chars().count() <= 20,
-                ("crowdType", Value::Str(t)) => t == "seat" || t == "stand",
-                ("vehicleBody", Value::Str(t)) => t == "normal" || t == "night",
-                ("seatCapacity", Value::Int(n)) => (1..=80).contains(n),
-                ("seatCapacity", Value::Num(n)) => n.fract() == 0.0 && (1.0..=80.0).contains(n),
-                ("showStandCrowd" | "lowFloor", Value::Bool(_)) => true,
-                _ => return Err(format!("{k}: not a setting OBIS takes, or a wrong value")),
-            };
-            if !ok {
-                return Err(format!("{k}: a wrong value"));
-            }
-            let v = match v {
-                Value::Num(n) => Value::Int(*n as i64),
-                v => v.clone(),
-            };
-            out.push((k.clone(), v));
-        }
-        let body = crate::api::json::encode(&Value::Map(vec![("prefs".into(), Value::Map(out))]));
-        *s.save.lock().unwrap_or_else(|e| e.into_inner()) = Some(body);
-        Ok(())
-    }
-
-    fn info(&self) -> (f64, &'static str) {
-        self.shared.as_ref().map_or((0.0, ""), |s| (s.sent.load(Ordering::Relaxed) as f64, *s.source.lock().unwrap_or_else(|e| e.into_inner())))
-    }
-}
-
-/// A text field of a small JSON object (the token files are flat).
-fn json_str(text: &str, key: &str) -> Option<String> {
-    match crate::api::json::decode(text, false).ok()? {
-        Value::Map(m) => m.into_iter().find(|(k, _)| k == key).and_then(|(_, v)| match v {
-            Value::Str(s) if !s.trim().is_empty() => Some(s.trim().to_string()),
-            _ => None,
-        }),
-        _ => None,
-    }
-}
-
-/// The OBIS client's own config, `OBIS-client/config.local.json` of the OMSI folder: the one
-/// `--root` names, or a folder above the game (`<OMSI>/OMSI Addon Patch/openOMSI/openomsi.exe`).
-fn obis_client_configs() -> Vec<PathBuf> {
-    let mut roots = Vec::new();
-    let args: Vec<String> = std::env::args().collect();
-    if let Some(r) = args.iter().position(|a| a == "--root").and_then(|i| args.get(i + 1)) {
-        roots.push(PathBuf::from(r));
-    }
-    if let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(|p| p.to_path_buf())) {
-        roots.extend(dir.ancestors().take(4).map(|p| p.to_path_buf()));
-    }
-    roots.into_iter().flat_map(|r| [r.join("OBIS-client/config.local.json"), r.join("OBIS-client/_internal/client/config.local.json")]).collect()
-}
-
-/// The OBIS client's device token, the only one used: K-OMSI never registers a device itself
-/// (one player, one device on OBIS), so a client that never registered sends nothing yet.
-fn device_token() -> Result<(String, &'static str), String> {
-    for f in obis_client_configs() {
-        if let Some(t) = std::fs::read_to_string(&f).ok().and_then(|t| json_str(&t, "deviceToken")) {
-            return Ok((t, "obis_client"));
-        }
-    }
-    Err("the OBIS client has no device token yet (run OBIS-client.exe once)".into())
-}
-
-/// The settings OBIS has for the device (GET), or saves them (PUT `{"prefs": ...}`); the
-/// answer's `prefs` object as JSON text.
-fn prefs_call(token: &str, save: Option<&str>) -> Result<String, String> {
-    let url = std::env::var("OMSI_OBIS_PREFS_URL").unwrap_or_else(|_| PREFS_URL.to_string());
-    let req = |m: &str| ureq::request(m, &url).timeout(Duration::from_secs(10)).set("X-Device-Token", token);
-    let r = match save {
-        Some(body) => req("PUT").set("Content-Type", "application/json").send_string(body),
-        None => req("GET").call(),
-    };
-    let text = r.map_err(|e| e.to_string())?.into_string().map_err(|e| e.to_string())?;
-    match crate::api::json::decode(&text, false).map_err(|e| e.to_string())? {
-        Value::Map(m) => m.into_iter().find(|(k, _)| k == "prefs").map(|(_, v)| crate::api::json::encode(&v)).ok_or_else(|| "no prefs in the answer".into()),
-        _ => Err("not a JSON object".into()),
-    }
-}
-
-fn run_sender(s: Arc<SendShared>) {
-    // (tests and debugging only: another server and token, e.g. a local stand-in of OBIS)
-    let url = std::env::var("OMSI_OBIS_INGEST_URL").unwrap_or_else(|_| INGEST_URL.to_string());
-    let test_token = std::env::var("OMSI_OBIS_TOKEN").ok();
-    let token = loop {
-        if s.stop.load(Ordering::Relaxed) {
-            s.state.store(IDLE, Ordering::Relaxed);
-            return;
-        }
-        match test_token.clone().map(|t| Ok((t, "env"))).unwrap_or_else(device_token) {
-            Ok((t, src)) => {
-                *s.source.lock().unwrap_or_else(|e| e.into_inner()) = src;
-                break t;
-            }
-            Err(e) => {
-                log::warn!("plugin obis: no device token: {e}");
-                s.state.store(NO_TOKEN, Ordering::Relaxed);
-                sleep_unless_stopped(&s.stop, Duration::from_secs(30));
-            }
-        }
-    };
-    match prefs_call(&token, None) {
-        Ok(p) => *s.prefs.lock().unwrap_or_else(|e| e.into_inner()) = Some(p),
-        Err(e) => log::warn!("plugin obis: reading the vehicle settings: {e}"),
-    }
-    while !s.stop.load(Ordering::Relaxed) {
-        s.state.store(CONNECTING, Ordering::Relaxed);
-        match connect(&url, Some(&token)) {
-            Ok(mut ws) => {
-                log::info!("plugin obis: sending to {url}");
-                s.state.store(OPEN, Ordering::Relaxed);
-                let mut last: Option<Instant> = None;
-                while !s.stop.load(Ordering::Relaxed) {
-                    let save = s.save.lock().unwrap_or_else(|e| e.into_inner()).take();
-                    if let Some(body) = save {
-                        match prefs_call(&token, Some(&body)) {
-                            Ok(p) => {
-                                log::info!("plugin obis: vehicle settings saved");
-                                *s.prefs.lock().unwrap_or_else(|e| e.into_inner()) = Some(p);
-                            }
-                            Err(e) => log::warn!("plugin obis: saving the vehicle settings: {e}"),
-                        }
-                    }
-                    if last.is_none_or(|t| t.elapsed() >= SEND_GAP) {
-                        let next = s.latest.lock().unwrap_or_else(|e| e.into_inner()).take();
-                        if let Some(text) = next {
-                            if let Err(e) = ws.send(Message::text(text)) {
-                                log::warn!("plugin obis: {e}");
-                                break;
-                            }
-                            s.sent.fetch_add(1, Ordering::Relaxed);
-                            last = Some(Instant::now());
-                        }
-                    }
-                    // (the server's pings, and its close)
-                    match ws.read() {
-                        Ok(Message::Close(_)) => break,
-                        Ok(_) => {}
-                        Err(WsError::Io(e)) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
-                        Err(e) => {
-                            log::warn!("plugin obis: {e}");
-                            break;
-                        }
-                    }
-                    let _ = ws.flush();
-                }
-                let _ = ws.close(None);
-            }
-            Err(e) => log::warn!("plugin obis: {url}: {e}"),
-        }
-        s.state.store(WAITING, Ordering::Relaxed);
-        sleep_unless_stopped(&s.stop, RETRY);
-    }
-    s.state.store(IDLE, Ordering::Relaxed);
-}
-
 pub static FNS: &[ApiFn] = &[
     def!("komsi.original", "network", [p("name", "string")], "boolean", "Whether the player has the original program a part of K-OMSI's OBIS edition stands in for: `\"obis\"` (the OBIS client, `OBIS-client\\OBIS-client.exe` in the OMSI folder: without it `omsi.ws` and `omsi.obis` do nothing) or `\"taco\"` (Light-TACO's `OMSI2_Scheduler.exe` or the tachograph's `OmsiDTG_Personal.exe`, in or under `OMSI Addon Patch`: the tachograph plugin works only with one of them).", NEW, None, false, |c, a| {
         let name = a.str(0)?;
@@ -622,21 +371,6 @@ pub static FNS: &[ApiFn] = &[
     def!("ws.close", "network", [], "nil", "Ends the connection.", NEW, NetworkRemote, false, |c, a| {
         c.state().ws.close();
     }),
-    def!("obis.start", "network", [], "true, or false and the reason", "Starts sending the player's bus to OBIS (`wss://obis.kr/api/ingest`) in the background, as the OBIS client does. The device's token is the OBIS client's (its `config.local.json` next to the game; K-OMSI never registers a device of its own); the plugin never sees it. Give the snapshots with `omsi.obis.send`.", NEW, NetworkRemote, true, |c, a| {
-        Ok::<_, ApiError>(ok_or_reason(c.state().obis.start()))
-    }),
-    def!("obis.send", "network", [p("snapshot", "string")], "true, or false and the reason", "Hands OBIS the state of the player's bus: the OBIS client's snapshot as JSON text, at most 256 kB. Only the newest is sent, at most twice a second; one not sent yet is replaced.", NEW, NetworkRemote, true, |c, a| {
-        let text = a.str(0)?;
-        Ok::<_, ApiError>(ok_or_reason(c.state().obis.send(text)))
-    }),
-    def!("obis.state", "network", [], "state, sent, token", "The sending: `\"connecting\"`, `\"open\"`, `\"waiting\"` (broken, opened again soon), `\"no_token\"` (the OBIS client has no token yet, as before it is first run: looked for again soon) or `\"closed\"`; how many snapshots went; where the token came from (`\"obis_client\"`; empty before it is known).", NEW, NetworkRemote, false, |c, a| {
-        let st = c.state().obis.state();
-        let (sent, src) = c.state().obis.info();
-        multi(Some([Value::Str(st.into()), Value::Num(sent), Value::Str(src.into())]))
-    }),
-    def!("obis.stop", "network", [], "nil", "Stops sending (OBIS shows the bus as gone after a while).", NEW, NetworkRemote, false, |c, a| {
-        c.state().obis.stop();
-    }),
     def!("obis.routes", "network", [], "table or nil", "The OBIS client's routes, to match the player's trip to one: `{default_map, routes = {[key] = {file, line, map, stops}}, trips = {[trip file] = {keys}}}` (`stops` the stop object ids in order; a trip file lower case, without `.ttp`). Read from the client's `data\\routes` on a worker the first time: `nil` until then, and without the OBIS client.", NEW, NetworkRemote, false, |c, a| {
         if has_original("obis") { route_index() } else { Value::Nil }
     }),
@@ -648,13 +382,6 @@ pub static FNS: &[ApiFn] = &[
     def!("obis.map_names", "network", [p("map", "string")], "table or nil", "A map's stop names as the OBIS client has them: the map's name of a stop -> the Korean one (its `maps\\<map>\\map.json`). `map` is a route's `map` of `obis.routes`. `nil` without the OBIS client or the map.", NEW, NetworkRemote, false, |c, a| {
         let map = a.str(0)?;
         Ok::<_, ApiError>(if has_original("obis") { map_names(&map) } else { Value::Nil })
-    }),
-    def!("obis.prefs", "network", [], "table or nil", "The vehicle settings OBIS has for this device, as the OBIS client's \"차량 설정\" shows them: `nickname`, `crowdType` (`\"seat\"`, `\"stand\"`), `seatCapacity` (1 to 80), `showStandCrowd`, `lowFloor`, `vehicleBody` (`\"normal\"`, `\"night\"`: the last bus). `nil` before they are read (after `obis.start`).", NEW, NetworkRemote, false, |c, a| {
-        c.state().obis.prefs()
-    }),
-    def!("obis.set_prefs", "network", [p("prefs", "table")], "true, or false and the reason", "Saves vehicle settings on OBIS (the keys of `obis.prefs`, any of them), in the background; `obis.prefs` has them once OBIS took them.", NEW, NetworkRemote, false, |c, a| {
-        let v = a.get(0).clone();
-        Ok::<_, ApiError>(ok_or_reason(c.state().obis.set_prefs(&v)))
     }),
 ];
 
