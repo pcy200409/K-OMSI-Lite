@@ -723,7 +723,6 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
         "coll_objects" => s.collision_objects,
         "coll_vehicles" => s.collision_vehicles,
         "realistic_road" => s.realistic_road_physics,
-        "flood" => s.flood,
         "realistic_damage" => s.realistic_damage,
         "mouse" => app.input.mouse_drive,
         "mouse_right" => s.mouse_right_off,
@@ -981,10 +980,6 @@ fn toggle_set_gameplay(
         "coll_vehicles" => {
             app.settings.collision_vehicles = on;
             Some(("collision_vehicles", bit))
-        }
-        "flood" => {
-            app.settings.flood = on;
-            Some(("flood", bit))
         }
         "realistic_damage" => {
             app.settings.realistic_damage = on;
