@@ -89,6 +89,7 @@ fn main() {
         default_hook(info);
     }));
     omsi_cfg::migrate_legacy_data_dir();
+    omsi_launcher_lib::lite::first_start();
     omsi_launcher_lib::adopt_own_inputs();
     let args: Vec<String> = std::env::args().collect();
     // (the terminal commands of the old launcher binary work here too)
@@ -120,7 +121,7 @@ fn main() {
                 builder = builder.data_directory(dir);
             }
             let window = builder
-                .title("openOMSI")
+                .title("K-OMSI Lite")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(960.0, 620.0)
                 .center()

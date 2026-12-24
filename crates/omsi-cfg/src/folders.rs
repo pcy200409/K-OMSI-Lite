@@ -107,7 +107,7 @@ pub fn save(f: &Folders) -> std::io::Result<PathBuf> {
 }
 
 /// The settings folder: `OMSI_USER_DIR`, else the one `openomsi-folders.cfg` names, else
-/// `~/.openomsi` (`%USERPROFILE%\.openomsi` on Windows).
+/// `~/.openomsi-lite` (`%USERPROFILE%\.openomsi-lite` on Windows).
 pub fn user_dir() -> Option<PathBuf> {
     if let Some(d) = crate::flags::OMSI_USER_DIR
         .live_os()
@@ -118,13 +118,53 @@ pub fn user_dir() -> Option<PathBuf> {
     if let Some(d) = &configured().settings {
         return Some(d.clone());
     }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".openomsi"))
+    lite_dir()
+}
+
+fn home() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+}
+
+/// K-OMSI Lite's own settings folder, `~/.openomsi-lite`: beside K-OMSI's, so that the light
+/// settings of the one never touch the other's.
+pub fn lite_dir() -> Option<PathBuf> {
+    Some(home()?.join(".openomsi-lite"))
+}
+
+/// The settings folder of K-OMSI and openOMSI, `~/.openomsi`.
+pub fn komsi_dir() -> Option<PathBuf> {
+    Some(home()?.join(".openomsi"))
+}
+
+/// Where the outside tools (the OBIS client, TACO) look for `telemetry.json`: `~/.openomsi`,
+/// whichever edition runs, unless a settings folder was chosen.
+pub fn telemetry_dir() -> Option<PathBuf> {
+    match user_dir() {
+        d if d == lite_dir() => komsi_dir(),
+        d => d,
+    }
+}
+
+/// The file in K-OMSI Lite's settings folder that names the content folder it shares with the
+/// K-OMSI on this computer (written at Lite's first start; deleted, Lite uses its own).
+pub const SHARED_CONTENT: &str = "shared-content.txt";
+
+fn shared_content() -> Option<PathBuf> {
+    let text = std::fs::read_to_string(user_dir()?.join(SHARED_CONTENT)).ok()?;
+    Some(PathBuf::from(text.trim())).filter(|p| p.is_absolute() && p.is_dir())
 }
 
 /// The content folder chosen for this installation: `OMSI_CONTENT`, else the one
-/// `openomsi-folders.cfg` names. None: the usual one beside the program.
+/// `openomsi-folders.cfg` names, else the one shared with K-OMSI ([`SHARED_CONTENT`]). None:
+/// the usual one beside the program.
 pub fn content_override() -> Option<PathBuf> {
+    content_chosen().or_else(shared_content)
+}
+
+/// The content folder the player chose: `OMSI_CONTENT` or `openomsi-folders.cfg`.
+pub fn content_chosen() -> Option<PathBuf> {
     crate::flags::OMSI_CONTENT
         .live_os()
         .map(PathBuf::from)
@@ -138,7 +178,7 @@ pub fn for_child() -> Vec<(&'static str, PathBuf)> {
     if let Some(d) = user_dir().filter(|_| configured().settings.is_some()) {
         env.push(("OMSI_USER_DIR", d));
     }
-    if let Some(d) = content_override().filter(|_| configured().content.is_some()) {
+    if let Some(d) = content_chosen().filter(|_| configured().content.is_some()) {
         env.push(("OMSI_CONTENT", d));
     }
     env

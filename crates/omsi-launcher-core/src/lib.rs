@@ -22,6 +22,7 @@ pub mod i18n;
 pub mod index;
 pub mod input_profiles;
 pub mod install;
+pub mod lite;
 pub mod instances;
 pub mod map_uses;
 pub mod mods;

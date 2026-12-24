@@ -1235,7 +1235,7 @@ fn content_folder_of_program(exe: &Path) -> Option<PathBuf> {
 const OWN_INPUTS: [&str; 2] = ["keyboard.cfg", "gamectrler.cfg"];
 
 pub fn own_input(name: &str) -> Option<PathBuf> {
-    if folders::content_override().is_some() {
+    if folders::content_chosen().is_some() {
         return content_dir().map(|c| c.join("Inputs").join(name));
     }
     Some(folders::user_dir()?.join("Inputs").join(name))
@@ -1249,7 +1249,7 @@ pub fn input_in_use(name: &str) -> Option<PathBuf> {
 }
 
 pub fn adopt_own_inputs(previous_program: Option<&Path>) {
-    if folders::content_override().is_some() {
+    if folders::content_chosen().is_some() {
         return;
     }
     let home = folders::user_dir().map(|d| d.join("content"));

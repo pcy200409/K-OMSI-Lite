@@ -174,6 +174,7 @@ mod app_impl;
 use omsi_guard::launcher_link;
 use omsi_lan::mods as lan_mods;
 mod memory;
+mod memory_relief;
 #[rustfmt::skip]
 mod offscreen;
 #[rustfmt::skip]
@@ -296,6 +297,7 @@ use world_load::*;
 #[rustfmt::skip]
 pub fn run() -> Result<()> {
     omsi_cfg::migrate_legacy_data_dir();
+    omsi_launcher_lib::lite::first_start();
     // K-OMSI: built without the mX game (patch/no-mx); mX Graphics on runs on wgpu too
     if startup::mx_graphics() {
         log::warn!("K-OMSI is built without mX Graphics; the game runs on wgpu");

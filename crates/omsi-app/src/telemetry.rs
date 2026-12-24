@@ -21,7 +21,7 @@ const LOOK: Duration = Duration::from_secs(2);
 static WANTED: AtomicBool = AtomicBool::new(false);
 
 fn path() -> Option<PathBuf> {
-    Some(crate::lan::data_dir()?.join("telemetry.json"))
+    Some(omsi_cfg::folders::telemetry_dir()?.join("telemetry.json"))
 }
 
 /// The writer thread, started with the first frame: it looks whether the file exists (the

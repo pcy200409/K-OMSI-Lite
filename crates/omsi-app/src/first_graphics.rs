@@ -4,20 +4,29 @@ const IMPORTED_FROM_OMSI: [&str; 5] = ["min_obj_size", "max_obj_dist", "anisotro
 
 pub(crate) fn choose(app: &mut crate::App) -> Option<&'static str> {
     let path = crate::settings::Settings::path()?;
-    if cfg!(any(target_os = "android", target_os = "ios")) || !first_start(path.parent()?) || omsi_cfg::flags::OMSI_GRAPHICS.is_set() {
+    if cfg!(any(target_os = "android", target_os = "ios")) || !omsi_launcher_lib::lite::due() || omsi_cfg::flags::OMSI_GRAPHICS.is_set() {
         return None;
     }
+    // K-OMSI Lite: the chip's preset on a computer without settings, made light either way
+    let mut v = omsi_launcher_lib::get_settings().ok()?;
+    if let Some(values) = path.parent().filter(|d| first_start(d)).and_then(|_| for_the_chip(app)) {
+        merge(&mut v, &values);
+    }
+    omsi_launcher_lib::lite::lighten(&mut v);
+    omsi_launcher_lib::save_settings(&v).ok()?;
+    omsi_launcher_lib::lite::done();
+    take(app, crate::settings::Settings::load());
+    log::info!("K-OMSI Lite: the settings were made light");
+    Some("K-OMSI Lite")
+}
+
+fn for_the_chip(app: &crate::App) -> Option<serde_json::Value> {
     let adapters = pollster::block_on(app.gfx.instance.enumerate_adapters(wgpu::Backends::all()));
     let best = adapters.iter().min_by_key(|a| rank(a.get_info().device_type))?;
     let info = best.get_info();
     let preset = pick(info.device_type, omsi_render::card_vram_mb(best), &info.name);
-    let (_, values) = omsi_launcher_lib::graphics_presets().into_iter().find(|(n, _)| *n == preset)?;
-    let mut v = omsi_launcher_lib::get_settings().ok()?;
-    merge(&mut v, &values);
-    omsi_launcher_lib::save_settings(&v).ok()?;
-    take(app, crate::settings::Settings::load());
     log::info!("first start: graphics preset {preset} for {} ({:?})", info.name, info.device_type);
-    Some(preset)
+    omsi_launcher_lib::graphics_presets().into_iter().find(|(n, _)| *n == preset).map(|(_, v)| v)
 }
 
 fn first_start(dir: &Path) -> bool {

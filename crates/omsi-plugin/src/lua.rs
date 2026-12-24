@@ -109,6 +109,9 @@ impl LuaSource for DiskSource {
 /// A folder plugin's data folder (`storage`, `files`), in its own folder.
 const DATA_DIR: &str = "data";
 
+/// K-OMSI's plugins that need the parts K-OMSI Lite is without.
+const LEFT_OUT: [&str; 2] = ["komsi_obis", "komsi_taco"];
+
 /// Every Lua plugin of a plugins folder: top-level `*.lua` files and `<folder>/main.lua`.
 /// A one-file plugin's saved data (`<name>.save.lua`) is no plugin.
 pub fn find_lua(dir: &Path) -> Vec<PathBuf> {
@@ -118,6 +121,10 @@ pub fn find_lua(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for p in entries {
         if p.is_dir() {
+            // (K-OMSI Lite: the regular edition's own plugins in a content folder shared with it)
+            if p.file_name().is_some_and(|n| LEFT_OUT.iter().any(|l| n.eq_ignore_ascii_case(l))) {
+                continue;
+            }
             if let Some(main) = crate::resolve_path(&p, "main.lua").filter(|m| m.is_file()) {
                 out.push(main);
             }
