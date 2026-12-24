@@ -52,10 +52,10 @@ mod unpack;
 pub use unpack::unpack;
 
 /// The project on GitHub.
-pub const REPO: &str = "pcy200409/K-OMSI";
-pub const REPO_URL: &str = "https://github.com/pcy200409/K-OMSI";
-const LATEST_API: &str = "https://api.github.com/repos/pcy200409/K-OMSI/releases/latest";
-const RELEASES_API: &str = "https://api.github.com/repos/pcy200409/K-OMSI/releases?per_page=100";
+pub const REPO: &str = "pcy200409/K-OMSI-Lite";
+pub const REPO_URL: &str = "https://github.com/pcy200409/K-OMSI-Lite";
+const LATEST_API: &str = "https://api.github.com/repos/pcy200409/K-OMSI-Lite/releases/latest";
+const RELEASES_API: &str = "https://api.github.com/repos/pcy200409/K-OMSI-Lite/releases?per_page=100";
 const RELEASE_PAGES: u32 = 5;
 const NEWEST_API: &str = "https://api.github.com/repos/openOMSI-org/openOMSI/releases?per_page=10";
 pub const FIRST_SELF_TESTED: &str = "0.2.32";
@@ -296,12 +296,13 @@ pub fn current_version() -> &'static str {
     crate::VERSION
 }
 
-/// `0.1.7` / `v0.1.7` as numbers (missing parts are 0).
+/// `0.1.7` / `v0.1.7` as numbers (missing parts are 0); K-OMSI Lite's `0.4.32.L2` ends in the
+/// number of its edition, 0.4.32.2.
 fn version_parts(v: &str) -> Vec<u64> {
     v.trim()
         .trim_start_matches(['v', 'V'])
         .split(['.', '-', '+'])
-        .map_while(|p| p.parse::<u64>().ok())
+        .map_while(|p| p.strip_prefix(['L', 'l']).unwrap_or(p).parse::<u64>().ok())
         .collect()
 }
 

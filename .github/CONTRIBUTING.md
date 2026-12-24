@@ -1,7 +1,7 @@
 # K-OMSI에 기여하기
 
 > K-OMSI는 [openOMSI](https://github.com/openOMSI-Project/openOMSI)를 바탕으로 한 빌드이며, 이 문서는 openOMSI의
-> [CONTRIBUTING.md](https://github.com/pcy200409/K-OMSI/blob/release/CONTRIBUTING.md)를 한국어로 옮긴 것입니다.
+> [CONTRIBUTING.md](https://github.com/pcy200409/K-OMSI-Lite/blob/main/CONTRIBUTING.md)를 한국어로 옮긴 것입니다.
 > 영어 원문과 다를 경우 원문이 우선합니다. 엔진 자체의 수정은 가능하면 공식 openOMSI에도 함께 제안해 주세요.
 
 도와주셔서 감사합니다! 몇 가지 규칙이 프로젝트를 건강하게 유지합니다.
@@ -28,7 +28,7 @@
 
 ## 번역
 
-화면 문구는 [`crates/omsi-app/locales/app.yml`](https://github.com/pcy200409/K-OMSI/blob/release/crates/omsi-app/locales/app.yml)에 있으며
+화면 문구는 [`crates/omsi-app/locales/app.yml`](https://github.com/pcy200409/K-OMSI-Lite/blob/main/crates/omsi-app/locales/app.yml)에 있으며
 영어 문장이 키입니다. 이 파일을 바꾸는 풀 리퀘스트는 자동으로 검사됩니다.
 
 * 내 언어의 문구를 추가하거나 고치세요. 키에 들어 있는 자리표시자(`%{packs}`, `{}`)는 그대로 둡니다.
@@ -46,15 +46,15 @@
 * 새 이슈는 자동으로 분류됩니다. 양식의 "What is it about?"가 `area:` 라벨이 되고 첫 마일스톤이
   붙습니다. (회귀나 크래시는 v0.1.x) 더 맞는 곳이 있으면 관리자가 옮깁니다. 열려 있는 이슈와 같은 패닉의
   크래시 보고는 중복으로 닫힙니다. 그 이슈에 당시 상황을 덧붙여 주세요.
-* **보안 문제는 이슈로 올리지 않습니다.** [SECURITY.md](https://github.com/pcy200409/K-OMSI/blob/release/.github/SECURITY.md)를 보세요.
+* **보안 문제는 이슈로 올리지 않습니다.** [SECURITY.md](https://github.com/pcy200409/K-OMSI-Lite/blob/main/.github/SECURITY.md)를 보세요.
 
 ## 어디에 무엇이 있나
 
-구조는 [README](https://github.com/pcy200409/K-OMSI/blob/release/README.md#repository-layout)와
-[docs/ARCHITECTURE.md](https://github.com/pcy200409/K-OMSI/blob/release/docs/ARCHITECTURE.md)를 보세요.
-파일 형식은 [docs/FORMATS.md](https://github.com/pcy200409/K-OMSI/blob/release/docs/FORMATS.md)에 있습니다.
+구조는 [README](https://github.com/pcy200409/K-OMSI-Lite/blob/main/README.md#repository-layout)와
+[docs/ARCHITECTURE.md](https://github.com/pcy200409/K-OMSI-Lite/blob/main/docs/ARCHITECTURE.md)를 보세요.
+파일 형식은 [docs/FORMATS.md](https://github.com/pcy200409/K-OMSI-Lite/blob/main/docs/FORMATS.md)에 있습니다.
 
 ## 릴리스
 
 관리자가 `VERSION` 파일의 `MAJOR.MINOR`를 올립니다. 나머지는 모두 자동입니다.
-[docs/VERSIONING.md](https://github.com/pcy200409/K-OMSI/blob/release/docs/VERSIONING.md)를 보세요.
+[docs/VERSIONING.md](https://github.com/pcy200409/K-OMSI-Lite/blob/main/docs/VERSIONING.md)를 보세요.

@@ -1,12 +1,12 @@
 # 보안
 
-> 이 문서는 openOMSI의 [SECURITY.md](https://github.com/pcy200409/K-OMSI/blob/release/SECURITY.md)를 한국어로 옮기고,
+> 이 문서는 openOMSI의 [SECURITY.md](https://github.com/pcy200409/K-OMSI-Lite/blob/main/SECURITY.md)를 한국어로 옮기고,
 > K-OMSI에 맞게 제보 경로를 고친 것입니다. 영어 원문과 다를 경우 원문이 우선합니다.
 
 ## 취약점 제보
 
 보안 문제는 공개 이슈로 올리지 말아 주세요. GitHub의 비공개 제보를 이용해 주세요:
-**[K-OMSI 취약점 제보](https://github.com/pcy200409/K-OMSI/security/advisories/new)**
+**[K-OMSI 취약점 제보](https://github.com/pcy200409/K-OMSI-Lite/security/advisories/new)**
 (저장소의 *Security* 탭). 관리자만 볼 수 있습니다.
 
 * 문제가 **K-OMSI에서만 나타나는 것**(표시 이름, 업데이트 대상, K-OMSI 패치)이라면 위 경로로 제보해 주세요.
@@ -36,4 +36,4 @@
 
 취약점이 아닌 것: 플러그인(Lua 또는 OMSI 플러그인 DLL)이 해를 끼치는 경우. 플러그인은 설계상 게임과 같은
 권한으로 실행되므로 신뢰하는 플러그인만 설치하세요. 그리고 게임을 충돌시키기만 하는 콘텐츠 파일은 일반
-버그이므로 [이슈](https://github.com/pcy200409/K-OMSI/issues/new/choose)로 올려 주세요.
+버그이므로 [이슈](https://github.com/pcy200409/K-OMSI-Lite/issues/new/choose)로 올려 주세요.

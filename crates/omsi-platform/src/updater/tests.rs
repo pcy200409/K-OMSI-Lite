@@ -9,6 +9,11 @@ fn versions_compare_by_number() {
     assert!(!newer("0.1.7", "0.1.7"));
     assert!(!newer("v0.1.6", "0.1.7"));
     assert!(!newer("garbage", "0.1.7"));
+    // K-OMSI Lite
+    assert!(newer("v0.4.32.L2", "0.4.32.L1"));
+    assert!(newer("0.4.32.L10", "0.4.32.L9"));
+    assert!(!newer("0.4.32.L1", "0.4.32.L1"));
+    assert!(newer("0.4.33.L1", "0.4.32.L9"));
 }
 
 #[test]
