@@ -1470,7 +1470,7 @@
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel)": "Till fots: W A S D går, Shift springer, C hukar, F4 fri kamera / F1 tillbaka, G sätter dig (vid förarplatsen: tillbaka vid ratten)"
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel), Ctrl+Shift+G steps out of the bus": "Till fots: W A S D går, Shift springer, C hukar, F4 fri kamera / F1 tillbaka, G sätter dig (vid förarplatsen: tillbaka vid ratten), Ctrl+Shift+G går ut ur bussen"
 "Switching the vehicle off ...": "Stänger av fordonet ..."
-"No radio stations (see ~/.openomsi/radio.cfg)": "Inga radiostationer (se ~/.openomsi/radio.cfg)"
+"No radio stations (see ~/.openomsi-lite/radio.cfg)": "Inga radiostationer (se ~/.openomsi-lite/radio.cfg)"
 "The bus radio is off (switch it on in the cockpit)": "Bussradion är av (slå på den i förarhytten)"
 "No clouds": "Inga moln"
 "Graphics driver is slow ({upload:.0} MB/s): the game will stutter. Restarting the computer usually fixes it.": "Grafikdrivrutinen är långsam ({upload:.0} MB/s): spelet kommer att hacka. Att starta om datorn brukar lösa det."

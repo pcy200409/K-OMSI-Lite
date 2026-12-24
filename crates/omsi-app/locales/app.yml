@@ -2963,8 +2963,8 @@ _version: 2
   en: "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel), Ctrl+Shift+G steps out of the bus"
 "Switching the vehicle off ...":
   en: "Switching the vehicle off ..."
-"No radio stations (see ~/.openomsi/radio.cfg)":
-  en: "No radio stations (see ~/.openomsi/radio.cfg)"
+"No radio stations (see ~/.openomsi-lite/radio.cfg)":
+  en: "No radio stations (see ~/.openomsi-lite/radio.cfg)"
 "The bus radio is off (switch it on in the cockpit)":
   en: "The bus radio is off (switch it on in the cockpit)"
 "No clouds":
@@ -9353,3 +9353,9 @@ _version: 2
   en: "Enhanced High"
 "Enhanced Very High":
   en: "Enhanced Very High"
+"The graphics card's memory is short: the map is now shown {m} m around you":
+  en: "The graphics card's memory is short: the map is now shown {m} m around you"
+"The computer's memory is short: the map is now shown {m} m around you":
+  en: "The computer's memory is short: the map is now shown {m} m around you"
+"Memory is still short: close other programs or choose a lighter preset in Options › Graphics":
+  en: "Memory is still short: close other programs or choose a lighter preset in Options › Graphics"

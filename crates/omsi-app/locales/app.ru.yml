@@ -1477,7 +1477,7 @@
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel)": "Пешком: W A S D — ходьба, Shift — бег, C — присесть, F4 свободная камера / F1 назад, G — сесть (у места водителя: за руль)"
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel), Ctrl+Shift+G steps out of the bus": "Пешком: W A S D — ходьба, Shift — бег, C — присесть, F4 свободная камера / F1 назад, G — сесть (у места водителя: за руль), Ctrl+Shift+G — выйти из автобуса"
 "Switching the vehicle off ...": "Выключение транспорта…"
-"No radio stations (see ~/.openomsi/radio.cfg)": "Нет радиостанций (см. ~/.openomsi/radio.cfg)"
+"No radio stations (see ~/.openomsi-lite/radio.cfg)": "Нет радиостанций (см. ~/.openomsi-lite/radio.cfg)"
 "The bus radio is off (switch it on in the cockpit)": "Радио автобуса выключено (включите его в кабине)"
 "No clouds": "Без облаков"
 "Graphics driver is slow ({upload:.0} MB/s): the game will stutter. Restarting the computer usually fixes it.": "Графический драйвер работает медленно ({upload:.0} МБ/с): игра будет подтормаживать. Обычно помогает перезагрузка компьютера."

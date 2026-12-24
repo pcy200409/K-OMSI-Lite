@@ -1478,7 +1478,7 @@
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel)": "Peške: W A S D za hodanje, Shift za trčanje, C za klečanje, F4 za slobodnu kameru / F1 za povratak, G za sedenje (kod vozačevog mesta: povratak za volan)"
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel), Ctrl+Shift+G steps out of the bus": "Peške: W A S D za hodanje, Shift za trčanje, C za klečanje, F4 za slobodnu kameru / F1 za povratak, G za sedenje (kod vozačevog mesta: povratak za volan), Ctrl+Shift+G za izlazak iz autobusa"
 "Switching the vehicle off ...": "Isključivanje vozila..."
-"No radio stations (see ~/.openomsi/radio.cfg)": "Nema radio stanica (pogledajte ~/.openomsi/radio.cfg)"
+"No radio stations (see ~/.openomsi-lite/radio.cfg)": "Nema radio stanica (pogledajte ~/.openomsi-lite/radio.cfg)"
 "The bus radio is off (switch it on in the cockpit)": "Radio u autobusu je isključen (uključite ga u kokpitu)"
 "No clouds": "Nema oblaka"
 "Graphics driver is slow ({upload:.0} MB/s): the game will stutter. Restarting the computer usually fixes it.": "Grafički drajver je spor ({upload:.0} MB/s): igra će mucati. Ponovo pokretanje računara obično to popravlja."

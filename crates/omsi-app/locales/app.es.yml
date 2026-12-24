@@ -1478,7 +1478,7 @@
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel)": "A pie: W A S D para caminar, Mayús para correr, C para agacharse, F4 cámara libre / F1 volver, G sentarse (junto al puesto del conductor: volver al volante)"
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel), Ctrl+Shift+G steps out of the bus": "A pie: W A S D para caminar, Mayús para correr, C para agacharse, F4 cámara libre / F1 volver, G sentarse (junto al puesto del conductor: volver al volante), Ctrl+Mayús+G bajar del autobús"
 "Switching the vehicle off ...": "Apagando el vehículo ..."
-"No radio stations (see ~/.openomsi/radio.cfg)": "No hay emisoras de radio (consulta ~/.openomsi/radio.cfg)"
+"No radio stations (see ~/.openomsi-lite/radio.cfg)": "No hay emisoras de radio (consulta ~/.openomsi-lite/radio.cfg)"
 "The bus radio is off (switch it on in the cockpit)": "La radio del autobús está apagada (enciéndela en la cabina)"
 "No clouds": "Sin nubes"
 "Graphics driver is slow ({upload:.0} MB/s): the game will stutter. Restarting the computer usually fixes it.": "El controlador gráfico es lento ({upload:.0} MB/s): el juego dará tirones. Reiniciar el equipo suele solucionarlo."

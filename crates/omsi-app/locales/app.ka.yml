@@ -1477,7 +1477,7 @@
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel)": "ფეხით: W A S D სიარული, Shift სირბილი, C ჩაცუცქვა, F4 თავისუფალი კამერა / F1 უკან, G ჯდომა (მძღოლის ადგილთან: ისევ საჭესთან)"
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel), Ctrl+Shift+G steps out of the bus": "ფეხით: W A S D სიარული, Shift სირბილი, C ჩაცუცქვა, F4 თავისუფალი კამერა / F1 უკან, G ჯდომა (მძღოლის ადგილთან: ისევ საჭესთან), Ctrl+Shift+G ავტობუსიდან გადმოსვლა"
 "Switching the vehicle off ...": "მანქანის გამორთვა ..."
-"No radio stations (see ~/.openomsi/radio.cfg)": "რადიოსადგურები არ არის (იხ. ~/.openomsi/radio.cfg)"
+"No radio stations (see ~/.openomsi-lite/radio.cfg)": "რადიოსადგურები არ არის (იხ. ~/.openomsi-lite/radio.cfg)"
 "The bus radio is off (switch it on in the cockpit)": "ავტობუსის რადიო გამორთულია (ჩართეთ კაბინაში)"
 "No clouds": "უღრუბლო"
 "Graphics driver is slow ({upload:.0} MB/s): the game will stutter. Restarting the computer usually fixes it.": "გრაფიკის დრაივერი ნელია ({upload:.0} MB/s): თამაში შეფერხდება. ჩვეულებრივ კომპიუტერის გადატვირთვა შველის."

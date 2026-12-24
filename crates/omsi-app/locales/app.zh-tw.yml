@@ -1477,7 +1477,7 @@
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel)": "步行：W A S D 移動，Shift 奔跑，C 蹲下，F4 自由視角／F1 返回，G 坐下（在駕駛座旁：返回駕駛座）"
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel), Ctrl+Shift+G steps out of the bus": "步行：W A S D 移動，Shift 奔跑，C 蹲下，F4 自由視角／F1 返回，G 坐下（在駕駛座旁：返回駕駛座），Ctrl+Shift+G 離開巴士"
 "Switching the vehicle off ...": "正在關閉車輛電源..."
-"No radio stations (see ~/.openomsi/radio.cfg)": "沒有廣播電台（請參閱 ~/.openomsi/radio.cfg）"
+"No radio stations (see ~/.openomsi-lite/radio.cfg)": "沒有廣播電台（請參閱 ~/.openomsi-lite/radio.cfg）"
 "The bus radio is off (switch it on in the cockpit)": "巴士收音機已關閉（請在駕駛室內開啟）"
 "No clouds": "無雲"
 "Graphics driver is slow ({upload:.0} MB/s): the game will stutter. Restarting the computer usually fixes it.": "顯示驅動程式傳輸緩慢（{upload:.0} MB/s）：遊戲將出現卡頓。重新啟動電腦通常可以解決。"

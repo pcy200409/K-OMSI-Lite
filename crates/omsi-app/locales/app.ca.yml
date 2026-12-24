@@ -1478,7 +1478,7 @@
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel)": "A peu: W A S D per caminar, Maj per córrer, C per ajupir-te, F4 càmera lliure / F1 torna, G per seure (al lloc del conductor: torna al volant)"
 "On foot: W A S D walk, Shift runs, C kneels, F4 free camera / F1 back, G sits down (by the driver's place: back at the wheel), Ctrl+Shift+G steps out of the bus": "A peu: W A S D per caminar, Maj per córrer, C per ajupir-te, F4 càmera lliure / F1 torna, G per seure (al lloc del conductor: torna al volant), Ctrl+Maj+G per sortir de l'autobús"
 "Switching the vehicle off ...": "S'està apagant el vehicle..."
-"No radio stations (see ~/.openomsi/radio.cfg)": "No hi ha emissores de ràdio (consulta ~/.openomsi/radio.cfg)"
+"No radio stations (see ~/.openomsi-lite/radio.cfg)": "No hi ha emissores de ràdio (consulta ~/.openomsi-lite/radio.cfg)"
 "The bus radio is off (switch it on in the cockpit)": "La ràdio de l'autobús està apagada (encén-la al lloc de conducció)"
 "No clouds": "Sense núvols"
 "Graphics driver is slow ({upload:.0} MB/s): the game will stutter. Restarting the computer usually fixes it.": "El controlador gràfic és lent ({upload:.0} MB/s): el joc anirà a batzegades. Reiniciar l'ordinador sol solucionar-ho."

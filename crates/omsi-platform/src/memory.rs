@@ -50,6 +50,22 @@ pub fn physical_memory() -> Option<u64> {
     }
 }
 
+/// Bytes of memory the machine has free for programs now (Windows alone tells it here).
+pub fn free_memory() -> Option<u64> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+        // SAFETY: a MEMORYSTATUSEX with its length set, as the call wants it
+        unsafe { GlobalMemoryStatusEx(&mut m) }.ok()?;
+        Some(m.ullAvailPhys)
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
 /// Give the heap's free pages back to the system, on a thread of its own (the allocator
 /// keeps what was freed for later, and it counts as the game's memory until then).
 pub fn release_free_memory() {

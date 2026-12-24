@@ -200,6 +200,7 @@ pub(crate) struct PerfState {
     pub(crate) profile_written: bool,
     pub(crate) overlay: crate::perf_overlay::PerfOverlay,
     pub(crate) texture_cut_at: Option<Instant>,
+    pub(crate) memory_relief: crate::memory_relief::Relief,
     pub(crate) optimiser: crate::optimiser::Optimiser,
 }
 
@@ -235,6 +236,7 @@ impl PerfState {
             frame_stages: Vec::new(),
             overlay: crate::perf_overlay::new(),
             texture_cut_at: None,
+            memory_relief: Default::default(),
             optimiser: Default::default(),
         }
     }

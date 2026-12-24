@@ -51,6 +51,7 @@ impl App {
         if let (Some(r), Some(w)) = (self.renderer.as_ref(), self.world.as_ref()) {
             crate::memory::react_to_out_of_memory(w, r, &mut self.perf.texture_cut_at);
         }
+        crate::memory_relief::look(self);
         if let Some(why) = self.renderer.as_ref().and_then(|r| r.device_lost()) {
             crate::support_bundle::record(self);
             omsi_platform::diagnostics::ended(
