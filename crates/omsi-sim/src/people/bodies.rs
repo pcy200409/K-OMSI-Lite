@@ -21,22 +21,6 @@ pub enum BodyOp {
     Renamed { from: u32, to: u32 },
     /// Coins on a point of the player's cabin (`Money::place`).
     Coins { coins: Vec<usize>, point: Vec3, var: [f32; 2], change: bool, parent: Option<String> },
-    /// K-OMSI: a passenger's paper ticket laid on the cash desk's money point (`person`: whose).
-    /// `paper`: the paper it is printed on (`Texture/K-OMSI/paper_ticket/<paper>.png`).
-    /// `held`: held out to the driver instead - at `at` (bus frame, where the hand reaches),
-    /// its face away from `from` (where they stand).
-    PaperTicket { person: u32, point: Vec3, var: [f32; 2], parent: Option<String>, paper: Option<String>, print: Vec<(String, String)>, held: Option<(Vec3, Vec3)> },
-    /// K-OMSI: the driver tore the held ticket: only `keep` of it (0..1 of the upright paper,
-    /// from its top) stays in the passenger's hand.
-    PaperTorn { person: u32, keep: f32 },
-    /// K-OMSI: the driver took that paper ticket: off the desk.
-    PaperGone { person: u32 },
-    /// K-OMSI: a passenger holds their phone up to a reader (a mobile ticket): at `at` (bus
-    /// frame, where the hand reaches), its screen turned away from `from` (where they stand),
-    /// showing the page `Texture/K-OMSI/mobile_ticket/<page>.html` with the texts `print`.
-    Phone { person: u32, at: Vec3, from: Vec3, page: String, print: Vec<(String, String)> },
-    /// K-OMSI: that phone is put away.
-    PhoneGone { person: u32 },
 }
 
 impl BodyOp {

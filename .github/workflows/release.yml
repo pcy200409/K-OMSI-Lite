@@ -42,7 +42,7 @@ jobs:
         env:
           PR: ${{ github.event.pull_request.number }}
         # (K-OMSI Lite's own count on K-OMSI 0.4.32.17: L1, L2, ...)
-        run: echo "version=0.4.32.L1${PR:+-pr$PR}" >> "$GITHUB_OUTPUT"
+        run: echo "version=0.4.32.L2${PR:+-pr$PR}" >> "$GITHUB_OUTPUT"
       - env:
           VERSION: ${{ steps.v.outputs.version }}
         run: echo "### openOMSI $VERSION" >> "$GITHUB_STEP_SUMMARY"

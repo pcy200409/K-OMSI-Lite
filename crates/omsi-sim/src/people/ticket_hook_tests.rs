@@ -569,3 +569,16 @@ fn without_a_plugin_the_desk_asks_as_before() {
     // a passenger nobody changed carries no plugin record (`Pax` stays small)
     assert!(h.pax(0).unwrap().plugin.is_none());
 }
+
+/// K-OMSI: the plugins hear of a card stamped on the player's bus, not on another.
+#[test]
+fn a_stamp_is_heard_for_the_players_bus_only() {
+    let ty = human_type("stamp");
+    let mut h = PeopleSim::new(Path::new("/nonexistent"), 200);
+    h.people = vec![boarding(&ty, 1, Task::InBusToPlace)];
+    h.note_stamped(0, BusId::Ai(7));
+    assert!(h.take_stamped_tickets().is_empty());
+    h.note_stamped(0, BusId::Player);
+    assert_eq!(h.take_stamped_tickets(), vec![1]);
+    assert!(h.take_stamped_tickets().is_empty());
+}

@@ -271,9 +271,6 @@ pub struct PeopleSim {
     /// where those shown are this frame (bus frame).
     pub player_reader_meshes: Vec<(usize, Vec3)>,
     pub player_readers: Vec<Vec3>,
-    /// K-OMSI: the same of its QR readers (`tag_points::qr_meshes`), for mobile tickets.
-    pub player_qr_meshes: Vec<(usize, Vec3)>,
-    pub player_qr: Vec<Vec3>,
     pub player_next_stop: Option<RequestStop>,
     /// Which places of each bus are taken.
     pub seats: HashMap<BusId, Vec<bool>>,
@@ -360,10 +357,9 @@ pub struct PeopleSim {
     pub ticket_points: u32,
     //sale events to play money sounds
     pub sale_events: Vec<(BusId, SaleEvent)>,
-    /// K-OMSI: the paper tickets handed over at the player's desk (`paper_ticket`): who has
-    /// laid theirs down and waits for the driver, whose the driver has taken, and what the
-    /// plugins hear of it.
-    pub paper: super::paper_ticket::PaperDesk,
+    /// K-OMSI: whose ticket a validator of the player's bus stamped since the app last
+    /// looked (`take_stamped_tickets`).
+    pub stamped_tickets: Vec<u32>,
     /// `PAX_Entry<i>_Req`: somebody at the kerb wants in through entry `i`.
     pub entry_req: Vec<bool>,
     /// `PAX_Exit<i>_Req`: somebody inside wants out through exit `i`.

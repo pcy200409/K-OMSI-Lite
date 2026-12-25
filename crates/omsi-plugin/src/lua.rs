@@ -110,7 +110,7 @@ impl LuaSource for DiskSource {
 const DATA_DIR: &str = "data";
 
 /// K-OMSI's plugins that need the parts K-OMSI Lite is without.
-const LEFT_OUT: [&str; 2] = ["komsi_obis", "komsi_taco"];
+const LEFT_OUT: [&str; 3] = ["komsi_obis", "komsi_taco", "komsi_paper_ticket"];
 
 /// Every Lua plugin of a plugins folder: top-level `*.lua` files and `<folder>/main.lua`.
 /// A one-file plugin's saved data (`<name>.save.lua`) is no plugin.

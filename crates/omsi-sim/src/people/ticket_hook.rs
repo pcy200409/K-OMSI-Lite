@@ -74,17 +74,6 @@ pub struct TicketChange {
     pub tag: Option<String>,
     /// The price the passenger pays at the desk (the plugin may change it, or leave it as is)
     pub payment: Option<f32>,
-    /// K-OMSI: the paper a handed-over ticket is printed on (`Texture/K-OMSI/paper_ticket/
-    /// <paper>.png`; empty: the default paper).
-    pub paper: Option<String>,
-    /// K-OMSI: texts printed on the handed-over ticket (name, text; see `PaperTickets`).
-    pub print: Option<Vec<(String, String)>>,
-    /// K-OMSI: a mobile ticket - the page (`Texture/K-OMSI/mobile_ticket/<phone>.html`) the
-    /// phone a passenger who stamps holds to the reader shows, with the texts of `print`.
-    pub phone: Option<String>,
-    /// K-OMSI: where the driver tears the handed-over ticket: the part (0..1 of the upright
-    /// paper picture, from its top) given back to the passenger; none: the driver keeps it.
-    pub tear: Option<f32>,
 }
 
 impl TicketChange {
@@ -106,18 +95,10 @@ pub struct PluginTicket {
     pub by: Option<String>,
     /// A text of the plugin's own, kept with the passenger (a new ticket keeps it).
     pub tag: Option<String>,
-    /// K-OMSI: the paper their handed-over ticket is printed on.
-    pub paper: Option<String>,
-    /// K-OMSI: the texts printed on it.
-    pub print: Vec<(String, String)>,
-    /// K-OMSI: the page of the phone they hold to the reader (a mobile ticket).
-    pub phone: Option<String>,
-    /// K-OMSI: the part of the ticket the driver hands back torn off (see `TicketChange`).
-    pub tear: Option<f32>,
 }
 
 /// A passenger nobody changed.
-static NO_PLUGIN: PluginTicket = PluginTicket { name: None, voice: None, payment: None, by: None, tag: None, paper: None, print: Vec::new(), phone: None, tear: None };
+static NO_PLUGIN: PluginTicket = PluginTicket { name: None, voice: None, payment: None, by: None, tag: None };
 
 impl Pax {
     /// What a plugin made of the ticket (nothing for most passengers).
@@ -143,6 +124,18 @@ fn text(s: &str) -> Option<String> {
 }
 
 impl PeopleSim {
+    /// K-OMSI: a validator of the player's bus stamped passenger `i`'s card or ticket.
+    pub fn note_stamped(&mut self, i: usize, bus: BusId) {
+        if bus == BusId::Player {
+            self.stamped_tickets.push(self.people[i].id);
+        }
+    }
+
+    /// Whose tickets were stamped since the last call (the plugins' `ticket_stamped`).
+    pub fn take_stamped_tickets(&mut self) -> Vec<u32> {
+        std::mem::take(&mut self.stamped_tickets)
+    }
+
     /// Passenger `i` has decided about a ticket (`kind`, the pack's ticket `id` from 1, its
     /// `price`) on their way to a bus: what a plugin made of an earlier ticket - a boarding
     /// given up at a shut door, a bus that pulled away - is forgotten (not their tag, which
@@ -262,28 +255,17 @@ impl PeopleSim {
         let Some(i) = self.people.iter().position(|p| p.id == person) else { return Err("no such person") };
         let pack_len = self.tickets.as_ref().map_or(0, |t| t.tickets.len());
         let (has_sale, has_stamper) = self.player_cabin.as_ref().map_or((false, false), |c| (c.sale.is_some(), !c.stampers.is_empty()));
-        // (a paper ticket is laid on the desk's money point)
-        let has_desk = self.player_cabin.as_ref().is_some_and(|c| c.sale.is_some() && c.money_var.is_some());
         let walk = self.boarding.eq_ignore_ascii_case("walk");
         let age = self.people[i].age;
         let Some(p) = self.pax(i) else { return Err("not a passenger") };
         if c.payment.is_some_and(|v| !v.is_finite() || v < 0.0) { return Err("invalid payment") }
-        if c.paper.as_deref().is_some_and(|s| s.contains(['/', '\\', ':']) || s.contains("..")) {
-            return Err("invalid paper: a file name without a folder");
-        }
-        if c.phone.as_deref().is_some_and(|s| s.contains(['/', '\\', ':']) || s.contains("..")) {
-            return Err("invalid phone: a file name without a folder");
-        }
-        if c.tear.is_some_and(|t| !t.is_finite() || t <= 0.0 || t >= 1.0) {
-            return Err("invalid tear: a part of the paper between 0 and 1");
-        }
         let mut ticket = c.ticket;
         let mut pick = false;
         let changes_ticket = c.changes_ticket();
         let changes_payment = c.payment.is_some();
         // (they decide on their way to the door: `new_ticket`)
         let outside = p.inside.is_none() && p.task == Task::WalkingToBus;
-        let at_desk_yet = p.inside.is_some() && p.task == Task::InBusToPlace && matches!(p.ticket, TICKET_BUY | TICKET_HAND) && p.sub < 4;
+        let at_desk_yet = p.inside.is_some() && p.task == Task::InBusToPlace && p.ticket == TICKET_BUY && p.sub < 4;
 
         // The ticket and payment can only be changed for the player's bus,
         // while the passenger is boarding or on the way to the cash desk.
@@ -308,8 +290,7 @@ impl PeopleSim {
                     match kind {
                         TICKET_BUY if !has_sale || walk => return Err("the bus sells no tickets"),
                         TICKET_STAMP if !has_stamper => return Err("the bus has no validator"),
-                        TICKET_HAND if !has_desk || walk => return Err("the bus has no cash desk"),
-                        TICKET_NONE | TICKET_STAMP | TICKET_BUY | TICKET_HAND => {}
+                        TICKET_NONE | TICKET_STAMP | TICKET_BUY => {}
                         _ => return Err("no such kind"),
                     }
                 }
@@ -363,18 +344,6 @@ impl PeopleSim {
         }
         if let Some(t) = &c.tag {
             p.plugin_mut().tag = text(t);
-        }
-        if let Some(t) = &c.paper {
-            p.plugin_mut().paper = text(t);
-        }
-        if let Some(t) = &c.print {
-            p.plugin_mut().print = t.clone();
-        }
-        if let Some(t) = &c.phone {
-            p.plugin_mut().phone = text(t);
-        }
-        if let Some(t) = c.tear {
-            p.plugin_mut().tear = Some(t);
         }
         p.tidy_plugin();
         Ok(())

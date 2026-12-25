@@ -90,8 +90,6 @@ impl PeopleSim {
             player_cabin: None,
             player_reader_meshes: Vec::new(),
             player_readers: Vec::new(),
-            player_qr_meshes: Vec::new(),
-            player_qr: Vec::new(),
             player_next_stop: None,
             seats: HashMap::new(),
             stops: HashMap::new(),
@@ -161,7 +159,7 @@ impl PeopleSim {
             dialog: None,
             duty: None,
             stamped: Vec::new(),
-            paper: Default::default(),
+            stamped_tickets: Vec::new(),
             pedestrians: 14,
             max_people: people_limit,
             stroll_timer: 0.0,
@@ -525,13 +523,6 @@ impl PeopleSim {
                 self.entry_busy = vec![false; c.entries.len()];
                 self.exit_busy = vec![false; c.exits.len()];
                 self.player_reader_meshes = tag_points::reader_meshes(&vehicle.ty);
-                self.player_qr_meshes = tag_points::qr_meshes(&vehicle.ty);
-                if !self.player_qr_meshes.is_empty() {
-                    log::info!(
-                        "passenger cabin: {} QR reader meshes (mobile tickets are shown there)",
-                        self.player_qr_meshes.len()
-                    );
-                }
                 if !self.player_reader_meshes.is_empty() {
                     log::info!(
                         "passenger cabin: {} card reader meshes (the passengers tag on there)",
@@ -913,10 +904,6 @@ impl PeopleSim {
             return;
         };
         let (stop, spot, bus, seat) = (x.stop, x.spot.take(), x.bus.or(x.inside), x.seat.take());
-        // K-OMSI: a phone still up at the reader goes with them
-        if std::mem::take(&mut x.phone_up) {
-            self.bodies.ops.push(BodyOp::PhoneGone { person: id });
-        }
         if let (Some(s), Some(k)) = (stop, spot) {
             self.free_spot(s, k);
         }
@@ -928,7 +915,6 @@ impl PeopleSim {
             self.request = None;
             self.change_due = None;
         }
-        self.paper_forget(id);
     }
 }
 

@@ -49,8 +49,6 @@ pub struct CabinView {
     pub places_off: Vec<bool>,
     /// K-OMSI: the card readers shown, bus frame (`tag_points::shown_readers`).
     pub readers: Vec<Vec3>,
-    /// K-OMSI: the QR readers shown (e-pass), bus frame - a mobile ticket's (`tag_points`).
-    pub qr: Vec<Vec3>,
 }
 
 impl PeopleSim {
@@ -65,7 +63,6 @@ impl PeopleSim {
                 trailers: part_frames(v, cabin),
                 places_off: places_off(v, cabin),
                 readers: tag_points::shown_readers(v, &self.player_reader_meshes),
-                qr: tag_points::shown_readers(v, &self.player_qr_meshes),
             }
         });
         // the destination shown: the row the display's scripts chose (target_index_int, as

@@ -77,10 +77,6 @@ pub(crate) struct PeopleView {
     pub(crate) trace: Option<std::io::BufWriter<std::fs::File>>,
     /// The tear-off ticket blocks of the player's bus (`money::TicketBlocks`).
     pub(crate) ticket_blocks: Option<crate::money::TicketBlocks>,
-    /// K-OMSI: the paper tickets laid on the player's cash desk.
-    pub(crate) paper: crate::money::PaperTickets,
-    /// K-OMSI: the phones held up to the player's readers (mobile tickets).
-    pub(crate) phones: crate::money::PhoneTickets,
 }
 
 /// Local visual-only treatment for a compatible bus, separate from actual boarding.
@@ -156,8 +152,6 @@ impl PeopleView {
                 w
             }),
             ticket_blocks: None,
-            paper: Default::default(),
-            phones: Default::default(),
         }
     }
 
@@ -252,14 +246,6 @@ impl Humans {
                         crate::money::place(m, world, renderer, scene, &coins, point, var, change, parent.as_deref());
                     }
                 }
-                BodyOp::PaperTicket { person, point, var, parent, paper, print, held } => {
-                    let r = self.sim.money.as_mut().map(|m| [m.rand_f(), m.rand_f(), m.rand_f()]).unwrap_or([0.5, 0.5, 0.0]);
-                    view.paper.place(world, renderer, scene, person, paper.as_deref(), &print, point, var, parent.as_deref(), r, held);
-                }
-                BodyOp::PaperTorn { person, keep } => view.paper.tear(person, keep, renderer, scene),
-                BodyOp::PaperGone { person } => view.paper.remove(person, renderer, scene),
-                BodyOp::Phone { person, at, from, page, print } => view.phones.show(world, renderer, scene, person, &page, &print, at, from),
-                BodyOp::PhoneGone { person } => view.phones.remove(person, renderer, scene),
             }
         }
     }
@@ -452,8 +438,6 @@ impl Humans {
             }
             b.sync(renderer, scene, bus);
         }
-        view.paper.sync(renderer, scene, bus);
-        view.phones.sync(renderer, scene, bus);
     }
 
     /// Skin the people due for a new pose and push transforms to the renderer: the people

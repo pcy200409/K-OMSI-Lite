@@ -133,7 +133,7 @@ fn ticket_change(t: &Value) -> Result<TicketChange, ApiError> {
             .map(|v| {
                 v.to_text()
                     .and_then(|s| TicketKind::parse(&s))
-                    .ok_or_else(|| bad("kind", "\"none\", \"stamp\", \"buy\" or \"hand\""))
+                    .ok_or_else(|| bad("kind", "\"none\", \"stamp\" or \"buy\""))
             })
             .transpose()?,
         ticket: field("ticket")
@@ -161,23 +161,6 @@ fn ticket_change(t: &Value) -> Result<TicketChange, ApiError> {
                     .filter(|n| n.is_finite() && *n >= 0.0)
                     .map(|n| n as f32)
                     .ok_or_else(|| bad("payment", "a number of 0 or more"))
-            })
-            .transpose()?,
-        paper: text("paper")?,
-        print: field("print")
-            .map(|v| match v {
-                Value::Map(m) => m.iter().map(|(k, x)| x.to_text().map(|s| (k.clone(), s)).ok_or_else(|| bad("print", "a table of texts"))).collect::<Result<Vec<_>, _>>(),
-                Value::List(l) if l.is_empty() => Ok(Vec::new()),
-                _ => Err(bad("print", "a table of texts (name = text)")),
-            })
-            .transpose()?,
-        phone: text("phone")?,
-        tear: field("tear")
-            .map(|v| {
-                v.as_f64()
-                    .filter(|n| n.is_finite() && *n > 0.0 && *n < 1.0)
-                    .map(|n| n as f32)
-                    .ok_or_else(|| bad("tear", "a part of the paper between 0 and 1"))
             })
             .transpose()?,
     })
@@ -417,7 +400,7 @@ pub static FNS: &[ApiFn] = &[
         "people",
         [p("id", "integer")],
         "table or nil",
-        "One person by id, as `people.list` gives them, and more: `stop_name` (the timetable's name of the stop they wait or waited at), `ticket` (the name of the ticket they ask for), `ticket_kind` (`\"none\"`, `\"stamp\"`, `\"buy\"`, `\"hand\"`), `ticket_index` (the ticket pack's, from 1; 0 none), `ticket_price`, `ticket_voice`, `ticket_by` (the plugin that changed it), `ticket_asked` (asked for at the cash desk already), `tag` (`people.set_ticket`'s), `age`, `model` (the `.hum` file), `voice` (its voice folder). `people.list` gives the same fields.",
+        "One person by id, as `people.list` gives them, and more: `stop_name` (the timetable's name of the stop they wait or waited at), `ticket` (the name of the ticket they ask for), `ticket_kind` (`\"none\"`, `\"stamp\"`, `\"buy\"`), `ticket_index` (the ticket pack's, from 1; 0 none), `ticket_price`, `ticket_voice`, `ticket_by` (the plugin that changed it), `ticket_asked` (asked for at the cash desk already), `tag` (`people.set_ticket`'s), `age`, `model` (the `.hum` file), `voice` (its voice folder). `people.list` gives the same fields.",
         TICKETS,
         None,
         false,
@@ -437,7 +420,7 @@ pub static FNS: &[ApiFn] = &[
         "people",
         [p("id", "integer"), p("ticket", "table")],
         "true, or false and the reason",
-        "Changes the ticket of a passenger boarding the player's bus (the `passenger_ticket` event names them): `{kind, ticket, name, price, payment, voice, tag}`, each optional. `kind` (`\"none\"`: a pass, `\"stamp\"`, `\"buy\"`, K-OMSI `\"hand\"`: a paper ticket handed to the driver, printed on `paper`: `Texture/K-OMSI/paper_ticket/<paper>.png`, with the texts of `print` (`{from = \"...\", fare = \"...\"}`) drawn on it by the page `<paper>.html` there, else `ticket.html`: the page reads them as string variables, `omsi.getVar(\"from\")`; K-OMSI `phone`: a mobile ticket - a `\"stamp\"` passenger holds a phone showing the page `Texture/K-OMSI/mobile_ticket/<phone>.html` (512 x 1024, with the texts of `print`) to the reader, a QR reader (`epass`/`qr` meshes) first; a `\"hand\"` passenger holds the ticket out to the driver, and with K-OMSI `tear` (0..1 of the upright paper picture, from its top) the driver tears it there and hands that part back) can only be changed until they are in the bus; `ticket` selects another ticket from the pack (starting at 1, with its name and price; a buyer must have a ticket: 0 is refused, and a buyer created without `ticket` gets the pack's ticket for their age). `name` and `price` set the ticket name and ticket price, respectively, until the passenger has asked at the cash desk. `payment` specifies the amount of money handed over for a ticket purchase; it does not change the ticket price and is raised to at least the ticket price. It must be set before the passenger reaches the cash desk. If the currency's denominations cannot represent the requested amount exactly, the amount handed over may be higher. `voice` selects a line from the passenger's voice folder to use instead of `Ticket_<n>_<k>` (`\"Zone_4\"` selects `Zone_4.wav`; if the file is missing, the usual line is used; `\"\"` also falls back to the usual line), until the passenger has asked at the cash desk. `tag` is plugin-defined text kept with the person (`people.get`), and can be set at any time. Returns `false` and the reason when nothing changed.",
+        "Changes the ticket of a passenger boarding the player's bus (the `passenger_ticket` event names them): `{kind, ticket, name, price, payment, voice, tag}`, each optional. `kind` (`\"none\"`: a pass, `\"stamp\"`, `\"buy\"`) can only be changed until they are in the bus; `ticket` selects another ticket from the pack (starting at 1, with its name and price; a buyer must have a ticket: 0 is refused, and a buyer created without `ticket` gets the pack's ticket for their age). `name` and `price` set the ticket name and ticket price, respectively, until the passenger has asked at the cash desk. `payment` specifies the amount of money handed over for a ticket purchase; it does not change the ticket price and is raised to at least the ticket price. It must be set before the passenger reaches the cash desk. If the currency's denominations cannot represent the requested amount exactly, the amount handed over may be higher. `voice` selects a line from the passenger's voice folder to use instead of `Ticket_<n>_<k>` (`\"Zone_4\"` selects `Zone_4.wav`; if the file is missing, the usual line is used; `\"\"` also falls back to the usual line), until the passenger has asked at the cash desk. `tag` is plugin-defined text kept with the person (`people.get`), and can be set at any time. Returns `false` and the reason when nothing changed.",
         TICKETS,
         TrafficWrite,
         true,
@@ -473,10 +456,6 @@ pub static FNS: &[ApiFn] = &[
     }),
     def!("people.runner", "people", [], "true, or false and the reason", "K-OMSI: somebody late runs for the player's bus standing at a stop - out of sight behind it, or a pedestrian walking near - and boards if the doors open for them; left behind, they stand a moment and walk back. `people.list` marks them `late`. False and the reason when the bus stands at no stop.", NEW, TrafficWrite, true, |c, a| {
         Ok::<_, ApiError>(super::core::ok_or_reason(c.io().people_order(0, &PaxCommand::Runner)))
-    }),
-    def!("people.take_ticket", "people", [p("id", "integer")], "true, or false and the reason", "K-OMSI: the driver takes the paper ticket a passenger of the player's bus laid on the cash desk (`kind = \"hand\"`, the `ticket_handed` event names them), as a click on it does: they go on to their place. False and the reason when no ticket of theirs lies there.", NEW, TrafficWrite, true, |c, a| {
-        let id = person_id(a.int(0)?, "take_ticket")?;
-        Ok::<_, ApiError>(super::core::ok_or_reason(c.io().people_order(id, &PaxCommand::TakeTicket)))
     }),
     def!("people.move", "people", [p("id", "integer"), p("to", "string")], "true, or false and the reason", "K-OMSI: a rider of the player's bus, at their place, walks to another free place while the bus runs: `\"seat\"`, `\"stand\"` (a standing place) or `\"door\"` (the standing place nearest an exit, without asking to stop). False and the reason when there is no free place of that kind.", NEW, TrafficWrite, true, |c, a| {
         let id = person_id(a.int(0)?, "move")?;
