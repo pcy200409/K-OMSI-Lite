@@ -24,6 +24,8 @@ pub use session::query_session;
 
 #[path = "ws/bridge_close.rs"]
 mod bridge_close;
+#[path = "ws/read.rs"]
+mod read;
 #[cfg(test)]
 mod rebind_tests;
 #[path = "ws/redial.rs"]
@@ -944,9 +946,7 @@ fn serve(
             return Ok(());
         };
         // (the 10 s of the request's read held every chunk that long)
-        ws.get_mut()
-            .set_read_timeout(Some(Duration::from_millis(5)))
-            .map_err(|e| e.to_string())?;
+        read::prepare(&ws).map_err(|e| e.to_string())?;
         let tcp = TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], target.port())))
             .map_err(|e| e.to_string())?;
         return pump_tcp(&mut ws, tcp, stop);
@@ -961,9 +961,7 @@ fn serve(
         log::info!("gateway: player WebSocket from {source} on {local}");
         client.map(|ip| GatewayClient::register(local, ip))
     });
-    ws.get_mut()
-        .set_read_timeout(Some(Duration::from_millis(5)))
-        .map_err(|e| e.to_string())?;
+    read::prepare(&ws).map_err(|e| e.to_string())?;
     connected.fetch_add(1, Ordering::Relaxed);
     let r = pump(&mut ws, &udp, |u, d| u.send_to(d, target).map(|_| ()), stop);
     connected.fetch_sub(1, Ordering::Relaxed);
@@ -990,7 +988,9 @@ fn flush_ws<S: Read + Write>(ws: &mut WebSocket<S>) -> Result<(), String> {
     }
 }
 
-fn pump<S: Read + Write>(
+/// Carry datagrams both ways between a WebSocket and a UDP socket until either side goes.
+/// `send` hands a message from the WebSocket to the UDP side.
+fn pump<S: read::Tcp>(
     ws: &mut WebSocket<S>,
     udp: &UdpSocket,
     mut send: impl FnMut(&UdpSocket, &[u8]) -> std::io::Result<()>,
@@ -1003,7 +1003,7 @@ fn pump<S: Read + Write>(
         let mut idle = true;
         // WebSocket → UDP. Stop before starving UDP responses or pings.
         for _ in 0..WS_PUMP_BURST {
-            match ws.read() {
+            match read::next(ws) {
                 Ok(Message::Binary(d)) => {
                     last_in = Instant::now();
                     idle = false;
@@ -1056,7 +1056,7 @@ fn pump<S: Read + Write>(
 }
 
 /// Carry a TCP stream both ways over a WebSocket until either side closes.
-fn pump_tcp<S: Read + Write>(
+fn pump_tcp<S: read::Tcp>(
     ws: &mut WebSocket<S>,
     mut tcp: TcpStream,
     stop: &AtomicBool,
@@ -1067,7 +1067,7 @@ fn pump_tcp<S: Read + Write>(
     while !stop.load(Ordering::Relaxed) {
         let mut idle = true;
         loop {
-            match ws.read() {
+            match read::next(ws) {
                 Ok(Message::Binary(d)) => {
                     idle = false;
                     last = Instant::now();
@@ -1155,16 +1155,7 @@ impl WsClient {
         let mut ws = rx
             .recv_timeout(Duration::from_secs(12))
             .map_err(|_| format!("{url}: no answer within 12 s"))??;
-        match ws.get_mut() {
-            tungstenite::stream::MaybeTlsStream::Plain(s) => {
-                s.set_read_timeout(Some(Duration::from_millis(5)))
-            }
-            tungstenite::stream::MaybeTlsStream::Rustls(s) => {
-                s.get_mut().set_read_timeout(Some(Duration::from_millis(5)))
-            }
-            _ => Ok(()),
-        }
-        .map_err(|e| e.to_string())?;
+        read::prepare(&ws).map_err(|e| e.to_string())?;
         Ok(ws)
     }
 
@@ -1207,7 +1198,7 @@ impl WsClient {
                             let mut idle = true;
                             // Share time fairly between incoming WS traffic and outgoing UDP.
                             for _ in 0..WS_PUMP_BURST {
-                                match ws.read() {
+                                match read::next(&mut ws) {
                                     Ok(Message::Binary(d)) => {
                                         last_in = Instant::now();
                                         idle = false;
