@@ -49,6 +49,17 @@ pub(crate) struct State {
 /// How long the camera stands before the photo is taken over the live picture.
 const SETTLE_SECS: f32 = 0.2;
 
+/// The sizes (window sizes) a photo falls back to where the graphics card has no memory for a
+/// larger one: a 4K window's photo at double size asks for some 5 GB with ray tracing and
+/// multisampling, and came out black.
+const FALLBACKS: [f32; 5] = [1.5, 1.25, 1.0, 0.75, SMALLEST];
+pub(super) const SMALLEST: f32 = 0.5;
+
+/// The next smaller size to try after one of `k` window sizes was refused.
+fn smaller(k: f32) -> Option<f32> {
+    FALLBACKS.into_iter().find(|f| *f < k * 0.99)
+}
+
 impl State {
     pub(crate) fn reset(&mut self) {
         self.key = None;
@@ -187,8 +198,16 @@ impl crate::App {
         }
         let samples = if shot.dof || shot.motion.is_some() { QUALITY[ph.settings.quality.min(QUALITY.len() - 1)].0 } else { 1 };
         let sx = ((shot.shift[0] * wh as f32).abs().ceil() as u32, (shot.shift[1] * wh as f32).abs().ceil() as u32);
-        // (the size: the window's, the saved photo's while one is being taken)
-        let scale = if ph.render.capture { SIZES[ph.settings.size.min(SIZES.len() - 1)].0 } else { 1.0 };
+        // (the size: the window's, the saved photo's while one is being taken, and no larger
+        // than the card had memory for)
+        let asked = if ph.render.capture { SIZES[ph.settings.size.min(SIZES.len() - 1)].0 } else { 1.0 };
+        let scale = asked.min(ph.settings.fits);
+        if scale <= 0.0 {
+            if std::mem::take(&mut ph.render.capture) {
+                ph.note = Some((format!("{} {}", omsi_ui::tr("Not saved:"), omsi_ui::tr("the graphics card's memory is too short for a photo")), 6.0));
+            }
+            return;
+        }
         let max = r.device.limits().max_texture_dimension_2d.min(8192) as f32;
         let k = (scale).min(max / ww.max(1) as f32).min(max / wh.max(1) as f32);
         let (w, h) = (((ww as f32 * k).round() as u32).max(1), ((wh as f32 * k).round() as u32).max(1));
@@ -205,7 +224,7 @@ impl crate::App {
         ph.render.target = target;
         let aspect = ph.aspect();
         let Some(acc) = ph.render.accum.as_mut() else { return };
-        let mut added = false;
+        let (mut added, mut refused) = (false, false);
         if acc.n < target {
             // Keep the bus's occupants and loose cabin objects in its shutter frame (#2611).
             let parts: Vec<(usize, glam::DVec3, glam::Mat4)> = match (shot.motion.is_some(), self.player.as_ref()) {
@@ -265,7 +284,8 @@ impl crate::App {
                 let wants_depth = shot.dof || acc.n == 0;
                 let pic = if wants_depth { r.render_to_image_with_depth(scene, rw, rh, &c, lighting) } else { r.render_to_image(scene, rw, rh, &c, lighting).map(|px| (px, None)) };
                 match pic {
-                    Ok((px, depth)) => {
+                    // (a picture the card refused reads back black: it was saved as the photo)
+                    Ok((px, depth)) if !r.picture_refused() => {
                         // cut to the frame
                         let (px, depth) = if (rw, rh) != (w, h) {
                             let mut out = Vec::with_capacity((w * h * 4) as usize);
@@ -315,8 +335,10 @@ impl crate::App {
                             ph.render.meter_shift = exposure::metering_shift(ph.settings.exposure.metering, &acc.luma(), w, h);
                         }
                     }
-                    Err(e) => {
-                        log::warn!("photo mode: the picture could not be rendered: {e}");
+                    pic => {
+                        let why = pic.err().map_or_else(|| "refused by the graphics card".to_string(), |e| e.to_string());
+                        log::warn!("photo mode: the picture of {rw}x{rh} could not be rendered: {why}");
+                        refused = true;
                         break;
                     }
                 }
@@ -329,6 +351,13 @@ impl crate::App {
             for (i, o, tr) in &parts {
                 r.set_transform(scene, *i, *o, *tr);
             }
+        }
+        if refused {
+            r.forget_refused_picture(scene);
+            ph.render.accum = None;
+            ph.settings.fits = smaller(k).unwrap_or(0.0);
+            log::warn!("photo mode: taken again at {} of the window's size", ph.settings.fits);
+            return;
         }
         let crop = Some(develop::crop_rect(w, h, aspect)).filter(|c| (c.2, c.3) != (w, h));
         let grade = ph.grade(h);
@@ -403,7 +432,13 @@ impl crate::App {
                     crate::plugins::queue_event(&mut self.integrations.plugin_events, "screenshot", vec![omsi_plugin::InfoValue::Text(path.to_string_lossy().into_owned())]);
                     crate::platform::to_gallery(&path);
                     ph.saved = Some(path);
-                    (omsi_ui::tr(if crate::platform::MOBILE { "Photo saved to the gallery" } else { "Photo saved" }).into_owned(), 8.0)
+                    let saved = omsi_ui::tr(if crate::platform::MOBILE { "Photo saved to the gallery" } else { "Photo saved" }).into_owned();
+                    if scale < asked {
+                        let short = omsi_ui::i18n::tr_fill("The graphics card's memory was too short for the size chosen: {w} x {h}", &[("{w}", &w), ("{h}", &h)]);
+                        (format!("{saved}. {short}"), 10.0)
+                    } else {
+                        (saved, 8.0)
+                    }
                 }
                 Err(e) => {
                     log::warn!("photo mode: the photo could not be saved: {e}");
@@ -541,6 +576,19 @@ fn chrono_like_stamp() -> String {
 
 #[cfg(test)]
 mod tests {
+    /// A photo the card refuses is taken smaller step by step, and given up at the smallest.
+    #[test]
+    fn a_refused_photo_is_taken_smaller_until_the_smallest() {
+        let mut k = 2.0;
+        let mut tried = Vec::new();
+        while let Some(next) = super::smaller(k) {
+            tried.push(next);
+            k = next;
+        }
+        assert_eq!(tried, super::FALLBACKS);
+        assert_eq!((super::smaller(1.0), super::smaller(super::SMALLEST)), (Some(0.75), None));
+    }
+
     #[test]
     fn a_stamp_reads_as_a_date_and_time() {
         let s = super::chrono_like_stamp();

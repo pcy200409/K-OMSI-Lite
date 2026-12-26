@@ -422,6 +422,41 @@ impl Renderer {
         self.evict_targets_unused_for(std::time::Duration::from_secs(1));
     }
 
+    /// Whether the graphics card turned the picture just drawn off-screen away (as a rule it
+    /// had no memory for the targets of its size): what was read back is black, not the scene.
+    pub fn picture_refused(&self) -> bool {
+        let refused = &self.errors.refused_submits;
+        refused.load(std::sync::atomic::Ordering::Relaxed) > 0 || self.device_lost().is_some()
+    }
+
+    /// Let go of the targets of a picture the card refused, some of which could not be made,
+    /// and give their memory back. The errors were that picture's: the window's textures,
+    /// multisampling and ray tracing, which fitted before it, stay as they are.
+    pub fn forget_refused_picture(&mut self, scene: &mut Scene) {
+        self.pane_depth = None;
+        self.targets.msaa_targets.clear();
+        self.targets.hdr_targets.clear();
+        self.targets.scale_targets.clear();
+        self.targets.target_use.clear();
+        self.targets.ao = None;
+        self.targets.ground = None;
+        self.targets.glass_picture = None;
+        self.targets.glass_mips = None;
+        self.scale.fsr_target.borrow_mut().clear();
+        if let Some(rt) = self.rt.as_mut() {
+            rt.targets = None;
+        }
+        scene.camera_bind_group = None;
+        let e = &self.errors;
+        for flag in [&e.gpu_error, &e.rt_error, &e.out_of_memory] {
+            flag.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
+        e.refused_submits
+            .store(0, std::sync::atomic::Ordering::Relaxed);
+        // (what was let go of is freed once the card is done with it)
+        let _ = crate::wait_gpu(&self.device, None);
+    }
+
     /// Reclaim stale size-keyed allocations before shrinking scene textures under pressure.
     pub fn trim_targets_for_budget(&mut self, scene: &Scene, limit: u64) {
         use std::time::Duration;

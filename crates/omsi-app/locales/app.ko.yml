@@ -4200,3 +4200,5 @@
 "The graphics card's memory is short: the map is now shown {m} m around you": "그래픽카드 메모리가 부족합니다. 지도를 주변 {m} m까지만 표시합니다"
 "The computer's memory is short: the map is now shown {m} m around you": "컴퓨터 메모리가 부족합니다. 지도를 주변 {m} m까지만 표시합니다"
 "Memory is still short: close other programs or choose a lighter preset in Options › Graphics": "메모리가 아직 부족합니다. 다른 프로그램을 닫거나 설정 › 그래픽에서 더 가벼운 프리셋을 고르세요"
+"the graphics card's memory is too short for a photo": "그래픽카드 메모리가 부족해 사진을 찍을 수 없습니다"
+"The graphics card's memory was too short for the size chosen: {w} x {h}": "그래픽카드 메모리가 부족해 고른 크기보다 작게 찍었습니다: {w} x {h}"

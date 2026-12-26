@@ -96,6 +96,9 @@ pub(crate) struct Settings {
     pub quality: usize,
     pub grade: Grade,
     pub size: usize,
+    /// The largest photo the graphics card has the memory for, in window sizes, once it has
+    /// refused a larger one (0: not even the smallest).
+    pub fits: f32,
     /// The spirit level over the picture.
     pub level: bool,
     /// The bus's motion from a tripod: the bus blurs, not the street.
@@ -126,7 +129,7 @@ pub(crate) struct Settings {
 impl Default for Settings {
     fn default() -> Settings {
         Settings {
-            orbit: false, fov: lens::fov_for(35.0), roll: 0.0, speed: 1.0, range: 1, grid: 0, aspect: 0, dof: false, auto_focus: true, focus: 10.0, fstop: 4, blades: 0, motion: false, shutter: 2, quality: 1, grade: Grade::neutral(), size: 0,
+            orbit: false, fov: lens::fov_for(35.0), roll: 0.0, speed: 1.0, range: 1, grid: 0, aspect: 0, dof: false, auto_focus: true, focus: 10.0, fstop: 4, blades: 0, motion: false, shutter: 2, quality: 1, grade: Grade::neutral(), size: 0, fits: f32::INFINITY,
             level: false, tripod: false, sensor: 0, exposure: exposure::Exposure::default(), lens_max: 1, wb: 0, kelvin: 5500.0, profile: 0, lens_raw: false, tilt: [0.0; 2], shift: [0.0; 2], highlights: 0.5, noise: true, bracket: 0, bracket_step: 1.0, png16: false, zebra: false, peaking: false, histogram: true,
         }
     }
@@ -513,6 +516,8 @@ impl crate::App {
             None => (cam.position, Vec3::ZERO),
         };
         let mut settings = self.photo_settings.clone().unwrap_or_default();
+        // (the card may have more room than the last time)
+        settings.fits = settings.fits.max(render::SMALLEST);
         if let Some(t) = omsi_cfg::flags::OMSI_PHOTO.var() {
             test_settings(&mut settings, t);
         }
