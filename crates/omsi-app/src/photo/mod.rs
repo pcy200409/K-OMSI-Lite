@@ -99,6 +99,11 @@ pub(crate) struct Settings {
     /// The largest photo the graphics card has the memory for, in window sizes, once it has
     /// refused a larger one (0: not even the smallest).
     pub fits: f32,
+    /// The photo drawn at twice the window's size with multisampling, whatever the game's
+    /// graphics settings, and saved at the size chosen.
+    pub high_quality: bool,
+    /// The graphics card had the memory for that multisampling, as far as is known.
+    pub msaa_fits: bool,
     /// The spirit level over the picture.
     pub level: bool,
     /// The bus's motion from a tripod: the bus blurs, not the street.
@@ -129,7 +134,7 @@ pub(crate) struct Settings {
 impl Default for Settings {
     fn default() -> Settings {
         Settings {
-            orbit: false, fov: lens::fov_for(35.0), roll: 0.0, speed: 1.0, range: 1, grid: 0, aspect: 0, dof: false, auto_focus: true, focus: 10.0, fstop: 4, blades: 0, motion: false, shutter: 2, quality: 1, grade: Grade::neutral(), size: 0, fits: f32::INFINITY,
+            orbit: false, fov: lens::fov_for(35.0), roll: 0.0, speed: 1.0, range: 1, grid: 0, aspect: 0, dof: false, auto_focus: true, focus: 10.0, fstop: 4, blades: 0, motion: false, shutter: 2, quality: 1, grade: Grade::neutral(), size: 0, fits: f32::INFINITY, high_quality: false, msaa_fits: true,
             level: false, tripod: false, sensor: 0, exposure: exposure::Exposure::default(), lens_max: 1, wb: 0, kelvin: 5500.0, profile: 0, lens_raw: false, tilt: [0.0; 2], shift: [0.0; 2], highlights: 0.5, noise: true, bracket: 0, bracket_step: 1.0, png16: false, zebra: false, peaking: false, histogram: true,
         }
     }
@@ -456,6 +461,7 @@ fn test_settings(s: &mut Settings, text: &str) {
             "exposure" => s.grade.exposure = x,
             "aspect" => s.aspect = (x as usize).min(ASPECTS.len() - 1),
             "grid" => s.grid = (x as usize).min(GRIDS.len() - 1),
+            "hq" => s.high_quality = x != 0.0,
             "quality" => s.quality = (x as usize).min(QUALITY.len() - 1),
             // the advanced mode's
             "mode" => s.exposure.mode = (x as usize).min(3),
@@ -578,7 +584,11 @@ crate::app::stage_ctx!(
 
 /// Out of the photo mode: the game as it was.
 fn exit_photo(cx: &mut PhotoCx) {
-    let Some(ph) = cx.ui.photo.take() else { return };
+    let Some(mut ph) = cx.ui.photo.take() else { return };
+    // (left while a photo was being taken)
+    if let (Some(r), Some(scene)) = (cx.gfx.renderer.as_mut(), cx.gfx.scene.as_mut()) {
+        ph.render.usual_quality(r, scene);
+    }
     *cx.ui.photo_settings = Some(ph.settings.clone());
     *cx.clock.paused = ph.prev_paused;
     if ph.clock_shift != 0.0 {

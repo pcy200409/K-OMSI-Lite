@@ -333,6 +333,7 @@ fn pro_page(ui: &mut Ui, ph: &mut Photo, info: &Info, x: f32, mut y: f32, w: f32
             section(ui, &mut y, "Saving");
             let labels: Vec<&str> = SIZES.iter().map(|z| z.1).collect();
             select_row(ui, "ph-size", row(&mut y), "Photo size", &mut s.size, &labels);
+            ui.toggle("ph-hq", row(&mut y), &mut s.high_quality, "High quality (2x sampling + MSAA)");
             ui.toggle("ph-png16", row(&mut y), &mut s.png16, "16 bits a channel (for editing)");
             note(ui, &mut y, "Photos are saved as PNG into the Screenshots folder of the game, with the camera's settings (aperture, time, ISO, focal length) in their metadata.", th().text_dim);
             y += 18.0;
@@ -493,6 +494,7 @@ fn simple_page(ui: &mut Ui, ph: &mut Photo, info: &Info, x: f32, mut y: f32, w: 
             section(ui, &mut y, "Saving");
             let labels: Vec<&str> = SIZES.iter().map(|z| z.1).collect();
             select_row(ui, "ph-size", row(&mut y), "Photo size", &mut s.size, &labels);
+            ui.toggle("ph-hq", row(&mut y), &mut s.high_quality, "High quality (2x sampling + MSAA)");
             let r = Rect::new(x, y, w, 40.0);
             ui.paragraph("Photos are saved as PNG into the Screenshots folder of the game.", Vec2::new(r.x, r.y), r.w, 12.0, Weight::Regular, th().text_dim);
             y += 44.0;

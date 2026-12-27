@@ -9363,3 +9363,9 @@ _version: 2
   en: "the graphics card's memory is too short for a photo"
 "The graphics card's memory was too short for the size chosen: {w} x {h}":
   en: "The graphics card's memory was too short for the size chosen: {w} x {h}"
+"High quality (2x sampling + MSAA)":
+  en: "High quality (2x sampling + MSAA)"
+"The graphics card's memory was too short for 2x sampling: {k}x was used":
+  en: "The graphics card's memory was too short for 2x sampling: {k}x was used"
+"The graphics card's memory was too short for MSAA: the edges were smoothed over several pictures instead":
+  en: "The graphics card's memory was too short for MSAA: the edges were smoothed over several pictures instead"

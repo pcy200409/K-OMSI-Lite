@@ -155,6 +155,20 @@ pub struct Accum {
     pub n: u32,
 }
 
+/// For each of `to` pixels across what `from` pixels covered: those under it and the share
+/// each has in it (one in all).
+fn shares(from: u32, to: u32) -> Vec<Vec<(usize, f32)>> {
+    let step = from as f64 / to as f64;
+    (0..to)
+        .map(|i| {
+            let (a, b) = (i as f64 * step, (i + 1) as f64 * step);
+            let last = (b.ceil() as usize).clamp(1, from as usize);
+            let first = (a.floor() as usize).min(last - 1);
+            (first..last).map(|k| (k, (((k + 1) as f64).min(b) - (k as f64).max(a)).max(0.0) as f32 / step as f32)).collect()
+        })
+        .collect()
+}
+
 /// sRGB byte to linear light.
 fn lut() -> &'static [f32; 256] {
     static LUT: std::sync::OnceLock<[f32; 256]> = std::sync::OnceLock::new();
@@ -202,6 +216,30 @@ impl Accum {
     pub fn luma(&self) -> Vec<f32> {
         let inv = 1.0 / self.n.max(1) as f32;
         self.sum.par_chunks(3).map(|c| (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) * inv).collect()
+    }
+
+    /// The shot at `w` x `h`, each pixel the mean (in linear light) of what it covers: a
+    /// photo taken larger than it is saved.
+    pub fn resized(&self, w: u32, h: u32) -> Accum {
+        if self.w == 0 || self.h == 0 || w == 0 || h == 0 {
+            return Accum { n: self.n, ..Accum::new(w, h) };
+        }
+        let (xs, ys) = (shares(self.w, w), shares(self.h, h));
+        let row = self.w as usize * 3;
+        let mut sum = vec![0.0f32; (w * h * 3) as usize];
+        sum.par_chunks_mut(w as usize * 3).zip(ys.par_iter()).for_each(|(out, rows)| {
+            for (y, wy) in rows {
+                let src = &self.sum[y * row..(y + 1) * row];
+                for (o, cols) in out.chunks_exact_mut(3).zip(&xs) {
+                    for (x, wx) in cols {
+                        for c in 0..3 {
+                            o[c] += src[x * 3 + c] * wx * wy;
+                        }
+                    }
+                }
+            }
+        });
+        Accum { w, h, sum, n: self.n }
     }
 
     /// A copy whose picture went through `f` (linear RGB mean in, out), one picture's worth.
@@ -636,6 +674,23 @@ pub fn cropped(rgba: &[u8], w: u32, crop: (u32, u32, u32, u32)) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shot_taken_larger_is_saved_as_the_mean_of_its_pixels() {
+        // two pictures of 4 x 2: the left half black and white in turn, the right half grey
+        let mut a = Accum::new(4, 2);
+        let px = [0.0, 1.0, 0.5, 0.5, 1.0, 0.0, 0.5, 0.5].map(|v| [v; 3]).concat();
+        a.add_linear(&px);
+        a.add_linear(&px);
+        let half = a.resized(2, 1);
+        assert_eq!((half.w, half.h, half.n), (2, 1, 2));
+        assert!(half.mean().iter().all(|v| (v - 0.5).abs() < 1e-6), "{:?}", half.mean());
+        // sizes that do not divide: an even picture stays even
+        let mut even = Accum::new(7, 5);
+        even.add_linear(&[0.25; 7 * 5 * 3]);
+        assert!(even.resized(4, 3).mean().iter().all(|v| (v - 0.25).abs() < 1e-5));
+        assert_eq!(Accum::new(0, 2).resized(3, 3).mean(), vec![0.0; 27]);
+    }
 
     #[test]
     fn zero_sized_photos_never_split_into_zero_sized_chunks() {

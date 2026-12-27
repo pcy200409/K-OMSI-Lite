@@ -4202,3 +4202,6 @@
 "Memory is still short: close other programs or choose a lighter preset in Options › Graphics": "메모리가 아직 부족합니다. 다른 프로그램을 닫거나 설정 › 그래픽에서 더 가벼운 프리셋을 고르세요"
 "the graphics card's memory is too short for a photo": "그래픽카드 메모리가 부족해 사진을 찍을 수 없습니다"
 "The graphics card's memory was too short for the size chosen: {w} x {h}": "그래픽카드 메모리가 부족해 고른 크기보다 작게 찍었습니다: {w} x {h}"
+"High quality (2x sampling + MSAA)": "고화질 (2배 샘플링 + MSAA)"
+"The graphics card's memory was too short for 2x sampling: {k}x was used": "그래픽카드 메모리가 부족해 2배 대신 {k}배로 샘플링했습니다"
+"The graphics card's memory was too short for MSAA: the edges were smoothed over several pictures instead": "그래픽카드 메모리가 부족해 MSAA 대신 여러 장을 합쳐 가장자리를 다듬었습니다"

@@ -9,6 +9,7 @@ use super::develop::{self, Accum, Grade};
 use super::lens::{self, Shot};
 use super::{exposure, Photo, ASPECTS, BLADES, BRACKETS, QUALITY, SIZES};
 use omsi_photo::optics;
+use omsi_render::{RenderOptions, Renderer, Scene};
 
 /// Where the photo stands.
 #[derive(Default)]
@@ -44,7 +45,16 @@ pub(crate) struct State {
     pub shown: Option<Vec<u8>>,
     /// What the overlays were drawn with (zebra, focus peaking).
     aids: (bool, bool),
+    /// While a high quality photo is taken: the renderer's options before it, and whether
+    /// multisampling was asked for.
+    before: Option<(RenderOptions, bool)>,
 }
+
+/// A high quality photo's size (window sizes) and multisampling, and how many pictures, each
+/// moved within the pixel, smooth its edges where it is drawn without that multisampling.
+const HQ_SCALE: f32 = 2.0;
+const HQ_MSAA: u32 = 4;
+const HQ_PICTURES: u32 = 4;
 
 /// How long the camera stands before the photo is taken over the live picture.
 const SETTLE_SECS: f32 = 0.2;
@@ -61,6 +71,32 @@ fn smaller(k: f32) -> Option<f32> {
 }
 
 impl State {
+    /// The renderer set for a high quality photo: the whole render scale, and multisampling
+    /// if `msaa` (not over an upscaler, which takes its place). Whether it multisamples.
+    fn high_quality(&mut self, r: &mut Renderer, scene: &mut Scene, msaa: bool) -> bool {
+        if self.before.is_none_or(|b| b.1 != msaa) {
+            let was = self.before.map_or(r.options, |b| b.0);
+            self.before = Some((was, msaa));
+            let samples = if msaa && was.temporal.is_none() { was.msaa.max(HQ_MSAA) } else { was.msaa };
+            r.options.render_scale = 1.0;
+            if r.options.msaa != samples {
+                let t = Instant::now();
+                r.rebuild_with(scene, RenderOptions { msaa: samples, ..r.options });
+                log::info!("photo mode: {}x MSAA for the photo ({} ms)", r.options.msaa, t.elapsed().as_millis());
+            }
+        }
+        r.options.msaa >= HQ_MSAA
+    }
+
+    /// The renderer as it was before a high quality photo.
+    pub(super) fn usual_quality(&mut self, r: &mut Renderer, scene: &mut Scene) {
+        let Some((was, _)) = self.before.take() else { return };
+        r.options.render_scale = was.render_scale;
+        if r.options.msaa != was.msaa {
+            r.rebuild_with(scene, RenderOptions { msaa: was.msaa, shadow_size: was.shadow_size, ..r.options });
+        }
+    }
+
     pub(crate) fn reset(&mut self) {
         self.key = None;
     }
@@ -163,6 +199,10 @@ impl crate::App {
     pub(crate) fn photo_render(&mut self, lighting: &omsi_render::Lighting) {
         let (Some(ph), Some(s), Some(r), Some(scene)) = (self.photo.as_mut(), self.gfx.surface.as_ref(), self.renderer.as_mut(), self.scene.as_mut()) else { return };
         let (ww, wh) = (s.config.width, s.config.height);
+        let hq = ph.render.capture && ph.settings.high_quality;
+        if !hq {
+            ph.render.usual_quality(r, scene);
+        }
         // the light meter: the scene's light, and where the metering mode looks
         let luma = |c: glam::Vec3| 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z;
         let sun = lighting.sun_intensity * luma(lighting.sun_color) * lighting.sun_dir.z.max(0.0);
@@ -197,10 +237,12 @@ impl crate::App {
             return;
         }
         let samples = if shot.dof || shot.motion.is_some() { QUALITY[ph.settings.quality.min(QUALITY.len() - 1)].0 } else { 1 };
+        let samples = if hq && !ph.render.high_quality(r, scene, ph.settings.msaa_fits) { samples.max(HQ_PICTURES) } else { samples };
         let sx = ((shot.shift[0] * wh as f32).abs().ceil() as u32, (shot.shift[1] * wh as f32).abs().ceil() as u32);
         // (the size: the window's, the saved photo's while one is being taken, and no larger
         // than the card had memory for)
-        let asked = if ph.render.capture { SIZES[ph.settings.size.min(SIZES.len() - 1)].0 } else { 1.0 };
+        let saved = if ph.render.capture { SIZES[ph.settings.size.min(SIZES.len() - 1)].0 } else { 1.0 };
+        let asked = if hq { saved.max(HQ_SCALE) } else { saved };
         let scale = asked.min(ph.settings.fits);
         if scale <= 0.0 {
             if std::mem::take(&mut ph.render.capture) {
@@ -355,10 +397,32 @@ impl crate::App {
         if refused {
             r.forget_refused_picture(scene);
             ph.render.accum = None;
+            // (a high quality photo gives up the multisampling added for it before its size)
+            if ph.render.before.is_some_and(|b| r.options.msaa > b.0.msaa) {
+                ph.settings.msaa_fits = false;
+                log::warn!("photo mode: taken again without multisampling");
+                return;
+            }
             ph.settings.fits = smaller(k).unwrap_or(0.0);
             log::warn!("photo mode: taken again at {} of the window's size", ph.settings.fits);
             return;
         }
+        // a high quality photo, complete: brought down to the size it is saved at
+        let (w, h) = match ph.render.accum.as_ref().filter(|a| hq && a.n >= target && k > saved) {
+            Some(a) => {
+                let (sw, sh) = (((ww as f32 * saved).round() as u32).max(1), ((wh as f32 * saved).round() as u32).max(1));
+                let small = a.resized(sw, sh);
+                ph.render.accum = Some(small);
+                ph.render.depth = ph.render.depth.take().map(|(dw, dh, d)| {
+                    let near = |i: u32, from: u32, to: u32| (((i as f32 + 0.5) * from as f32 / to as f32) as u32).min(from - 1);
+                    let d = (0..sw * sh).map(|i| d[(near(i / sw, dh, sh) * dw + near(i % sw, dw, sw)) as usize]).collect();
+                    (sw, sh, d)
+                });
+                added = true;
+                (sw, sh)
+            }
+            None => (w, h),
+        };
         let crop = Some(develop::crop_rect(w, h, aspect)).filter(|c| (c.2, c.3) != (w, h));
         let grade = ph.grade(h);
         let aids = (ph.pro && ph.settings.zebra, ph.pro && ph.settings.peaking);
@@ -432,12 +496,18 @@ impl crate::App {
                     crate::plugins::queue_event(&mut self.integrations.plugin_events, "screenshot", vec![omsi_plugin::InfoValue::Text(path.to_string_lossy().into_owned())]);
                     crate::platform::to_gallery(&path);
                     ph.saved = Some(path);
-                    let saved = omsi_ui::tr(if crate::platform::MOBILE { "Photo saved to the gallery" } else { "Photo saved" }).into_owned();
-                    if scale < asked {
+                    let saved_as = omsi_ui::tr(if crate::platform::MOBILE { "Photo saved to the gallery" } else { "Photo saved" }).into_owned();
+                    if scale < asked && scale >= saved {
+                        let less = omsi_ui::i18n::tr_fill("The graphics card's memory was too short for 2x sampling: {k}x was used", &[("{k}", &scale)]);
+                        (format!("{saved_as}. {less}"), 10.0)
+                    } else if hq && !ph.settings.msaa_fits {
+                        let less = omsi_ui::tr("The graphics card's memory was too short for MSAA: the edges were smoothed over several pictures instead");
+                        (format!("{saved_as}. {less}"), 10.0)
+                    } else if scale < asked {
                         let short = omsi_ui::i18n::tr_fill("The graphics card's memory was too short for the size chosen: {w} x {h}", &[("{w}", &w), ("{h}", &h)]);
-                        (format!("{saved}. {short}"), 10.0)
+                        (format!("{saved_as}. {short}"), 10.0)
                     } else {
-                        (saved, 8.0)
+                        (saved_as, 8.0)
                     }
                 }
                 Err(e) => {
