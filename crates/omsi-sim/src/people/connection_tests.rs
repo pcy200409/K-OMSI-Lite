@@ -218,6 +218,53 @@ fn chance_zero_twenty_and_hundred_respect_draw_and_service() {
 }
 
 #[test]
+fn nobody_changes_to_a_stop_through_the_bus_or_over_the_street() {
+    let (mut h, mut bus) = super::super::pax_stops::brt_tests::setup("connections-through", None);
+    h.transfer_percent = 100.0;
+    let mut other = bus.clone();
+    other.id = BusId::Ai(4);
+    other.pos = DVec3::new(-40.0, 0.0, 0.0);
+    other.entry_open.fill(true);
+    bus.terminus = Some("Here".into());
+    let stop = h.stops.get_mut(&42).unwrap();
+    stop.dests = vec![("Elsewhere".into(), 1.0)];
+    stop.lines = vec![(
+        "Elsewhere".into(),
+        ["Elsewhere".into()].into_iter().collect(),
+    )];
+    stop.buses = vec![(other.id, true)];
+    let mut buses = [bus, other];
+    let ix = buses.iter().enumerate().map(|(i, b)| (b.id, i)).collect();
+    let world = FlatWorld::default();
+    let mut street = Vec::new();
+    let mut changes = |door: DVec3, gather: DVec3, buses: &[BusNow], street: &[(DVec2, DVec2)]| {
+        h.people[0].state = State::Pax(Box::new(Pax::new(1.1, 0.5)));
+        h.stops.get_mut(&42).unwrap().gather = gather;
+        h.streets_near.lines = street.to_vec();
+        h.try_connection(0, door, 0.0, Some(7), buses[0].id, buses, &ix, &world)
+    };
+    let front = DVec3::new(1.1, 4.0, 0.0);
+    let rear = DVec3::new(1.1, -4.0, 0.0);
+    let across = DVec3::new(-12.0, 4.0, 0.0);
+    let round = DVec3::new(-12.0, 60.0, 0.0);
+    assert!(!changes(front, across, &buses, &street));
+    assert!(!changes(rear, across, &buses, &street));
+    assert!(changes(front, DVec3::new(3.0, 1.0, 0.0), &buses, &street));
+    assert!(changes(rear, DVec3::new(2.0, 30.0, 0.0), &buses, &street));
+    assert!(changes(front, round, &buses, &street));
+    // (the lane the bus stands in, and the one coming the other way)
+    for x in [0.0, -3.5] {
+        street.push((DVec2::new(x, -100.0), DVec2::new(x, 100.0)));
+    }
+    assert!(!changes(front, round, &buses, &street));
+    assert!(changes(rear, DVec3::new(2.0, 30.0, 0.0), &buses, &street));
+    buses[0].heading = 90.0;
+    let side = DVec3::new(4.0, -1.1, 0.0);
+    assert!(!changes(side, DVec3::new(4.0, 12.0, 0.0), &buses, &[]));
+    assert!(changes(side, DVec3::new(4.0, -12.0, 0.0), &buses, &[]));
+}
+
+#[test]
 fn a_stop_in_range_fills_up_a_person_a_frame_once_its_clock_runs_out() {
     let (mut h, _) = super::super::pax_stops::brt_tests::setup("stop-fill-pace", None);
     h.types = vec![h.people[0].ty.clone()];

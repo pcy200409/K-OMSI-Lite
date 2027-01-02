@@ -59,6 +59,7 @@ pub mod model;
 pub mod free_drive;
 #[rustfmt::skip]
 pub mod cabin;
+pub mod connection_way;
 #[rustfmt::skip]
 pub mod pednet;
 #[rustfmt::skip]

@@ -168,6 +168,7 @@ impl PeopleSim {
             late_tolerance: crate::people::model::LATE_TOLERANCE,
             free_drive_fill: crate::people::free_drive::FreeDriveFill::Auto,
             transfer_percent: 0.0,
+            streets_near: Default::default(),
             visual_hailing: false,
             visual_full_bus_reaction: false,
             bad_driving: true,

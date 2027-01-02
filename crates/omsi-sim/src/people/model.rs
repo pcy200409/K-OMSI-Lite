@@ -462,6 +462,8 @@ pub struct PeopleSim {
     /// Percentage of eligible alighters allowed to continue as the same person.
     /// Defaults OFF; multiplayer owner transfer is not enabled yet.
     pub transfer_percent: f32,
+    /// The streets nobody changing to another stop walks over.
+    pub streets_near: super::connection_way::StreetsNear,
     /// Compute visual-only boarding signals when requested by this client.
     pub visual_hailing: bool,
     /// Optional visual-only response to an approaching full bus.

@@ -163,6 +163,9 @@ impl PeopleSim {
             }
         }
         stage!("stops");
+        if let Some(n) = net.filter(|_| self.transfer_percent > 0.0) {
+            self.streets_near.update(n, buses);
+        }
         // the passengers (sub_6ffc7c)
         let mut taken_ticket = false;
         let mut remove: Vec<usize> = Vec::new();

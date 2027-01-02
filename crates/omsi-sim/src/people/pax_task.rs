@@ -1163,7 +1163,10 @@ impl PeopleSim {
                         }
                         choices.push((dest.clone(), line, f64::from(*weight), ready));
                     }
-                    if choices.is_empty() {
+                    if choices.is_empty()
+                        || super::connection_way::through_a_bus(at, s.gather, buses)
+                        || self.streets_near.crossed(at, s.gather)
+                    {
                         return None;
                     }
                     if !connection_walkable(at, s.gather, |x, y, z| world.walk_height_near(x, y, z))
